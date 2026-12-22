@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(npm install)",
+      "Bash(npm audit*)",
+      "Bash(npm ls *)",
+      "Bash(npx astro *)",
+      "Bash(npx supabase status*)",
+      "Bash(npx supabase start*)",
+      "Bash(npx supabase stop*)",
+      "Bash(npx supabase migration *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add *)"
+    ],
+    "ask": ["Bash(git commit*)", "Bash(npx supabase db reset*)", "Bash(npm install *)"],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./.dev.vars)",
+      "Bash(git push*)",
+      "Bash(npx supabase db push*)",
+      "Bash(npx supabase link*)",
+      "Bash(rm -rf *)"
+    ]
+  }
+}
