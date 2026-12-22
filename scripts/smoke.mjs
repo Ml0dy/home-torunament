@@ -2,7 +2,10 @@
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
-const email = `smoke-${Date.now()}@example.com`;
+// Hosted Supabase rejects example.com, so pass a real address there: SMOKE_EMAIL=you@domain.com -> you+smoke-<ts>@domain.com
+const [emailUser, emailDomain] = (process.env.SMOKE_EMAIL ?? "").split("@");
+const email =
+  emailUser && emailDomain ? `${emailUser}+smoke-${Date.now()}@${emailDomain}` : `smoke-${Date.now()}@example.com`;
 const password = "Smoke-Test-Passw0rd!";
 const jar = new Map();
 
