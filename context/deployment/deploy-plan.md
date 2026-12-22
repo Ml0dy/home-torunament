@@ -15,7 +15,7 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 
 - [x] [You] Create a free project in a region near you.
 - [x] [You] Auth settings: turn **Confirm email** off and keep email sign-up on.
-- [ ] [You] Copy the project URL and the **publishable** key, not the legacy `anon` key ([deprecated in early 2027](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)). Never use the secret key here.
+- [x] [You] Copy the project URL and the **publishable** key, not the legacy `anon` key ([deprecated in early 2027](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)). Never use the secret key here.
 
 ## Phase 3: Cloudflare account and secrets
 
@@ -27,13 +27,13 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 ## Phase 4: First deploy (starts only on your explicit go)
 
 - [x] [Claude] `npm run build && npx wrangler deploy`; record the URL and version ID in the plan file.
-- [ ] [You] Set the Supabase **Site URL** to the Worker URL.
+- [x] [You] Set the Supabase **Site URL** to the Worker URL.
 - [x] [Claude] Run smoke against production with an address you choose, while watching `npx wrangler tail`.
-- [ ] [You] Sign up and sign in on your phone, then delete the test users in Supabase.
+- [x] [You] Sign up and sign in on your phone, then delete the test users in Supabase.
 
 ## Phase 5: Automatic deploys
 
-- [ ] [You] Create a Cloudflare API token limited to editing Workers on this account. Add it to GitHub as `CLOUDFLARE_API_TOKEN`, plus `CLOUDFLARE_ACCOUNT_ID`.
+- [x] [You] Create a Cloudflare API token limited to editing Workers on this account. Add it to GitHub as `CLOUDFLARE_API_TOKEN`, plus `CLOUDFLARE_ACCOUNT_ID`.
 - [x] [Claude] Add a `deploy` job to `ci.yml`: only on push to `master`, after `ci` and `smoke` pass, one deploy at a time.
 - [x] [Claude] Set `git push` to "ask" in `.claude/settings.json`. Your uncommitted edit removed its deny rule, and a push to `master` will now deploy.
 - [ ] [Claude] Open a PR; [You] merge it; [Claude] confirm the new version and rerun smoke.
