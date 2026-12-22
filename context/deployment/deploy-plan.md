@@ -1,0 +1,62 @@
+# First production deploy: Cloudflare Workers + hosted Supabase
+
+Manual first deploy, then automatic deploys from GitHub Actions. Target is **Workers** (`wrangler deploy`), not Pages. I tick each box as it is verified. **[You]** = needs your account or a secret; **[Claude]** = I do it.
+
+## Phase 1: Prepare the repo
+
+- [x] [Claude] Create a deploy branch; save this plan as `context/deployment/deploy-plan.md` and track progress there.
+- [x] [Claude] `astro.config.mjs`: set `session: false` and `imageService: "passthrough"`. The app uses neither feature, and the [adapter](https://docs.astro.build/en/guides/integrations-guide/cloudflare/) would otherwise provision a KV namespace and an Images binding.
+- [x] [Claude] `wrangler.jsonc`: declare both Supabase values under [`secrets.required`](https://developers.cloudflare.com/workers/configuration/secrets/), so a deploy without them fails. Set `preview_urls: false`, since previews would share the production database.
+- [x] [Claude] `scripts/smoke.mjs`: add `SMOKE_EMAIL`, with a unique `+smoke-<timestamp>` tag per run. Hosted Supabase [rejects `example.com`](https://supabase.com/docs/guides/auth/debugging/error-codes), so today's script would fail in production.
+- [ ] [Claude] Run lint, `astro check`, build, local smoke and `wrangler deploy --dry-run`. Confirm that only client files are uploaded as assets, with no `.dev.vars`.
+- [ ] [Claude] Commit, push and open the first PR; merge it once CI is green. [You] Run `gh auth login` first, as `gh` is not signed in.
+
+## Phase 2: Hosted Supabase
+
+- [ ] [You] Create a free project in a region near you.
+- [ ] [You] Auth settings: turn **Confirm email** off and keep email sign-up on.
+- [ ] [You] Copy the project URL and the **publishable** key, not the legacy `anon` key ([deprecated in early 2027](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)). Never use the secret key here.
+
+## Phase 3: Cloudflare account and secrets
+
+- [ ] [You] Create the account, verify its email, and register a `workers.dev` subdomain.
+- [ ] [You] Run `npx wrangler login`; I check the account with `wrangler whoami`.
+- [ ] [You] In your own terminal, run `npx wrangler secret put SUPABASE_URL`, then the same for `SUPABASE_KEY`. Accept the offer to create the Worker. Don't paste values into this chat.
+- [ ] [Claude] Check both names with `npx wrangler secret list`.
+
+## Phase 4: First deploy (starts only on your explicit go)
+
+- [ ] [Claude] `npm run build && npx wrangler deploy`; record the URL and version ID in the plan file.
+- [ ] [You] Set the Supabase **Site URL** to the Worker URL.
+- [ ] [Claude] Run smoke against production with an address you choose, while watching `npx wrangler tail`.
+- [ ] [You] Sign up and sign in on your phone, then delete the test users in Supabase.
+
+## Phase 5: Automatic deploys
+
+- [ ] [You] Create a Cloudflare API token limited to editing Workers on this account. Add it to GitHub as `CLOUDFLARE_API_TOKEN`, plus `CLOUDFLARE_ACCOUNT_ID`.
+- [ ] [Claude] Add a `deploy` job to `ci.yml`: only on push to `master`, after `ci` and `smoke` pass, one deploy at a time.
+- [ ] [Claude] Set `git push` to "ask" in `.claude/settings.json`. Your uncommitted edit removed its deny rule, and a push to `master` will now deploy.
+- [ ] [Claude] Open a PR; [You] merge it; [Claude] confirm the new version and rerun smoke.
+
+## Phase 6: Operations and docs
+
+- [ ] [Claude] Test `npx wrangler rollback` between two good versions, with your OK, then return to the latest. It does not undo database changes.
+- [ ] [Claude] Update `infrastructure.md` and the README with the publishable key, smoke email, deploy flow and the Supabase grants rule below.
+- [ ] [You] Sign in a few days before each tournament; free Supabase projects pause after about 7 idle days.
+
+## If something goes wrong
+
+- **Login callback fails:** use a scoped `CLOUDFLARE_API_TOKEN` in your terminal instead.
+- **"Supabase nie jest skonfigurowany" banner:** a secret is missing or misnamed; repeat Phase 3.
+- **Smoke fails at sign-in with the correct password:** Confirm email is probably still on. At sign-up: check the address, then the rate limit.
+- **Every auth call fails:** check for a paused project or a wrong URL or key before debugging code.
+- **Error 1102 / 1027:** CPU limit / daily request cap. Check the logs before considering the paid plan.
+- **Bad first deploy:** there is no good version to roll back to, so fix and redeploy. Only you delete Workers or projects.
+- **Later tables return `42501`:** new tables [need explicit grants](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) as well as RLS. There are no migrations yet, so this doesn't block the deploy.
+
+## Decisions
+
+- **Approval (2026-12-22):** merging to `master` approves a production deploy.
+- **History:** every change goes branch, commits, PR, green CI, merge commit. No direct pushes to `master`, even when working solo.
+- **Two PRs:** Phase 1 is merged before the first deploy; Phase 5 adds the deploy job in its own PR.
+- **Not included:** custom domain, staging, database schema, and the sign-up page that still sends users to "confirm your email" (an FR-001 fix for later).
