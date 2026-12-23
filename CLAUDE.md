@@ -30,6 +30,12 @@ No unit-test runner is configured; the automated tests are `scripts/rls.mjs` (da
 - Local Supabase: `npx supabase start` (Docker). `npx supabase status -o env` gives `API_URL` → `SUPABASE_URL` and `ANON_KEY` → `SUPABASE_KEY`.
 - `package.json` pins `allowScripts` to exact esbuild/workerd versions; after upgrading them, re-approve with `npm install-scripts approve <pkg>`. `overrides.cross-spawn` patches an eslint dependency.
 
+## Supabase problems
+
+- For any Supabase or database error (local, CI or production: migrations, RLS, grants, auth, connection, CLI), load the `/supabase` skill before diagnosing, and check its advice against the current Supabase docs.
+- Compare the error with the known failures in `context/deployment/deploy-plan.md` first, and add each newly solved one there.
+- Where the skill and this file differ, this file wins: change the schema only through migration files, and let CI apply them to production. Never run SQL, `supabase link` or `supabase db push` against production.
+
 ## Code conventions
 
 Paths below that do not exist yet are target locations; create them on first use.
