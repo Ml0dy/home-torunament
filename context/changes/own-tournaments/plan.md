@@ -301,12 +301,12 @@ Migracja tylko dodaje tabelę, więc poprzednia wersja aplikacji działa z nową
 
 #### Automated
 
-- [ ] 4.1 CI na PR-ze przechodzi razem z testem izolacji
-- [ ] 4.2 Po merge job `deploy` nakłada migrację i kończy się sukcesem
-- [ ] 4.3 Smoke test przechodzi na produkcji
+- [x] 4.1 CI na PR-ze przechodzi razem z testem izolacji — 8ef4ef6
+- [x] 4.2 Po merge job `deploy` nakłada migrację i kończy się sukcesem — 8ef4ef6
+- [x] 4.3 Smoke test przechodzi na produkcji — 8ef4ef6
 
 #### Manual
 
-- [ ] 4.4 Przed merge potwierdzone, że sekrety Supabase w GitHubie dotyczą produkcyjnego projektu aplikacji
-- [ ] 4.5 Użytkownik zatwierdza i merguje PR
-- [ ] 4.6 Turniej utworzony na produkcji jest widoczny po ponownym zalogowaniu na innym urządzeniu
+- [x] 4.4 Przed merge potwierdzone, że sekrety Supabase w GitHubie dotyczą produkcyjnego projektu aplikacji — 8ef4ef6
+- [x] 4.5 Użytkownik zatwierdza i merguje PR — 8ef4ef6
+- [x] 4.6 Turniej utworzony na produkcji jest widoczny po ponownym zalogowaniu na innym urządzeniu — 8ef4ef6

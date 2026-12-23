@@ -48,8 +48,8 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 
 - [x] [You] Add `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PROJECT_ID` to GitHub.
 - [x] [Claude] Apply migrations in the `deploy` job, after the build and before `wrangler deploy`. Run `npm run test:rls` in the `smoke` job.
-- [ ] [You] Confirm that the three secrets point at the project the production app uses, then merge the S-01 PR.
-- [ ] [Claude] Confirm the first production migration and rerun smoke.
+- [x] [You] Confirm that the three secrets point at the project the production app uses, then merge the S-01 PR.
+- [x] [Claude] Confirm the first production migration and rerun smoke.
 
 ## If something goes wrong
 
@@ -60,6 +60,7 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 - **Error 1102 / 1027:** CPU limit / daily request cap. Check the logs before considering the paid plan.
 - **Bad first deploy:** there is no good version to roll back to, so fix and redeploy. Only you delete Workers or projects.
 - **Later tables return `42501`:** new tables [need explicit grants](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) as well as RLS. Follow `supabase/migrations/20261223150434_create_tournaments.sql`.
+- **`IPv6 is not supported on your current network` in the migration step, although `supabase link` succeeded:** `SUPABASE_ACCESS_TOKEN` cannot read the pooler address, and `link` hides that error. GitHub runners reach the database only through the IPv4 pooler. Create a token scoped to the production project with read-only Project settings, API keys, API key secrets and Connection pooling, replace the secret, then run `gh run rerun <run-id> --failed`. Solved this way on 2026-12-23.
 - **The migration step fails:** nothing was deployed and the previous version keeps running. If the message mentions migration versions or files, a migration was deleted, renamed or added with an older timestamp: restore it or give the new one a later timestamp. Otherwise check the three Supabase secrets, then a paused project, then the SQL. Fix the SQL in the same migration only if it was never applied; otherwise add a new one.
 
 ## Decisions

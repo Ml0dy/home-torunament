@@ -178,13 +178,13 @@ Every merge to `master` deploys automatically, including documentation-only chan
 
 It needs these GitHub Actions secrets:
 
-| Secret                  | Description                                                 |
-| ----------------------- | ----------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`  | Limited to editing Workers on this account                  |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account                                          |
-| `SUPABASE_ACCESS_TOKEN` | Personal access token of the Supabase account               |
-| `SUPABASE_DB_PASSWORD`  | Database password of the production project                 |
-| `SUPABASE_PROJECT_ID`   | Reference of the project that the production app reads from |
+| Secret                  | Description                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | Limited to editing Workers on this account                                                                                  |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account                                                                                                          |
+| `SUPABASE_ACCESS_TOKEN` | Supabase token scoped to the production project, read-only: Project settings, API keys, API key secrets, Connection pooling |
+| `SUPABASE_DB_PASSWORD`  | Database password of the production project                                                                                 |
+| `SUPABASE_PROJECT_ID`   | Reference of the project that the production app reads from                                                                 |
 
 Keep migrations additive (new tables and columns). The previous app version must keep working on the new schema, because migrations run first and are never rolled back.
 
