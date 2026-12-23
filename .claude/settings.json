@@ -15,12 +15,11 @@
       "Bash(git log*)",
       "Bash(git add *)"
     ],
-    "ask": ["Bash(git commit*)", "Bash(npx supabase db reset*)", "Bash(npm install *)"],
+    "ask": ["Bash(git commit*)", "Bash(git push*)", "Bash(npx supabase db reset*)", "Bash(npm install *)"],
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",
       "Read(./.dev.vars)",
-      "Bash(git push*)",
       "Bash(npx supabase db push*)",
       "Bash(npx supabase link*)",
       "Bash(rm -rf *)"

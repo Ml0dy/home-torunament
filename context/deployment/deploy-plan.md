@@ -8,34 +8,34 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 - [x] [Claude] `astro.config.mjs`: set `session: false` and `imageService: "passthrough"`. The app uses neither feature, and the [adapter](https://docs.astro.build/en/guides/integrations-guide/cloudflare/) would otherwise provision a KV namespace and an Images binding.
 - [x] [Claude] `wrangler.jsonc`: declare both Supabase values under [`secrets.required`](https://developers.cloudflare.com/workers/configuration/secrets/), so a deploy without them fails. Set `preview_urls: false`, since previews would share the production database.
 - [x] [Claude] `scripts/smoke.mjs`: add `SMOKE_EMAIL`, with a unique `+smoke-<timestamp>` tag per run. Hosted Supabase [rejects `example.com`](https://supabase.com/docs/guides/auth/debugging/error-codes), so today's script would fail in production.
-- [ ] [Claude] Run lint, `astro check`, build, local smoke and `wrangler deploy --dry-run`. Confirm that only client files are uploaded as assets, with no `.dev.vars`.
-- [ ] [Claude] Commit, push and open the first PR; merge it once CI is green. [You] Run `gh auth login` first, as `gh` is not signed in.
+- [x] [Claude] Run lint, `astro check`, build, local smoke and `wrangler deploy --dry-run`. Confirm that only client files are uploaded as assets, with no `.dev.vars`.
+- [x] [Claude] Commit, push and open the first PR; merge it once CI is green. [You] Run `gh auth login` first, as `gh` is not signed in.
 
 ## Phase 2: Hosted Supabase
 
-- [ ] [You] Create a free project in a region near you.
-- [ ] [You] Auth settings: turn **Confirm email** off and keep email sign-up on.
-- [ ] [You] Copy the project URL and the **publishable** key, not the legacy `anon` key ([deprecated in early 2027](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)). Never use the secret key here.
+- [x] [You] Create a free project in a region near you.
+- [x] [You] Auth settings: turn **Confirm email** off and keep email sign-up on.
+- [x] [You] Copy the project URL and the **publishable** key, not the legacy `anon` key ([deprecated in early 2027](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)). Never use the secret key here.
 
 ## Phase 3: Cloudflare account and secrets
 
-- [ ] [You] Create the account, verify its email, and register a `workers.dev` subdomain.
-- [ ] [You] Run `npx wrangler login`; I check the account with `wrangler whoami`.
-- [ ] [You] In your own terminal, run `npx wrangler secret put SUPABASE_URL`, then the same for `SUPABASE_KEY`. Accept the offer to create the Worker. Don't paste values into this chat.
-- [ ] [Claude] Check both names with `npx wrangler secret list`.
+- [x] [You] Create the account, verify its email, and register a `workers.dev` subdomain.
+- [x] [You] Run `npx wrangler login`; I check the account with `wrangler whoami`.
+- [x] [You] In your own terminal, run `npx wrangler secret put SUPABASE_URL`, then the same for `SUPABASE_KEY`. Accept the offer to create the Worker. Don't paste values into this chat.
+- [x] [Claude] Check both names with `npx wrangler secret list`.
 
 ## Phase 4: First deploy (starts only on your explicit go)
 
-- [ ] [Claude] `npm run build && npx wrangler deploy`; record the URL and version ID in the plan file.
-- [ ] [You] Set the Supabase **Site URL** to the Worker URL.
-- [ ] [Claude] Run smoke against production with an address you choose, while watching `npx wrangler tail`.
-- [ ] [You] Sign up and sign in on your phone, then delete the test users in Supabase.
+- [x] [Claude] `npm run build && npx wrangler deploy`; record the URL and version ID in the plan file.
+- [x] [You] Set the Supabase **Site URL** to the Worker URL.
+- [x] [Claude] Run smoke against production with an address you choose, while watching `npx wrangler tail`.
+- [x] [You] Sign up and sign in on your phone, then delete the test users in Supabase.
 
 ## Phase 5: Automatic deploys
 
-- [ ] [You] Create a Cloudflare API token limited to editing Workers on this account. Add it to GitHub as `CLOUDFLARE_API_TOKEN`, plus `CLOUDFLARE_ACCOUNT_ID`.
-- [ ] [Claude] Add a `deploy` job to `ci.yml`: only on push to `master`, after `ci` and `smoke` pass, one deploy at a time.
-- [ ] [Claude] Set `git push` to "ask" in `.claude/settings.json`. Your uncommitted edit removed its deny rule, and a push to `master` will now deploy.
+- [x] [You] Create a Cloudflare API token limited to editing Workers on this account. Add it to GitHub as `CLOUDFLARE_API_TOKEN`, plus `CLOUDFLARE_ACCOUNT_ID`.
+- [x] [Claude] Add a `deploy` job to `ci.yml`: only on push to `master`, after `ci` and `smoke` pass, one deploy at a time.
+- [x] [Claude] Set `git push` to "ask" in `.claude/settings.json`. Your uncommitted edit removed its deny rule, and a push to `master` will now deploy.
 - [ ] [Claude] Open a PR; [You] merge it; [Claude] confirm the new version and rerun smoke.
 
 ## Phase 6: Operations and docs
@@ -60,3 +60,8 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 - **History:** every change goes branch, commits, PR, green CI, merge commit. No direct pushes to `master`, even when working solo.
 - **Two PRs:** Phase 1 is merged before the first deploy; Phase 5 adds the deploy job in its own PR.
 - **Not included:** custom domain, staging, database schema, and the sign-up page that still sends users to "confirm your email" (an FR-001 fix for later).
+
+## Deployment log
+
+- **2026-12-22, first deploy:** https://home-tournament.jakubwosiak99.workers.dev, version `3840c5d4-70fd-49ae-8e09-17c6a123bdb1`, from commit `f179820`. All 8 smoke steps passed.
+- **CPU time:** 8 logged requests used 1 to 15 ms, and 3 went over the free plan's 10 ms limit. All succeeded. Watch for error 1102.
