@@ -36,12 +36,12 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 - [x] [You] Create a Cloudflare API token limited to editing Workers on this account. Add it to GitHub as `CLOUDFLARE_API_TOKEN`, plus `CLOUDFLARE_ACCOUNT_ID`.
 - [x] [Claude] Add a `deploy` job to `ci.yml`: only on push to `master`, after `ci` and `smoke` pass, one deploy at a time.
 - [x] [Claude] Set `git push` to "ask" in `.claude/settings.json`. Your uncommitted edit removed its deny rule, and a push to `master` will now deploy.
-- [ ] [Claude] Open a PR; [You] merge it; [Claude] confirm the new version and rerun smoke.
+- [x] [Claude] Open a PR; [You] merge it; [Claude] confirm the new version and rerun smoke.
 
 ## Phase 6: Operations and docs
 
 - [ ] [Claude] Test `npx wrangler rollback` between two good versions, with your OK, then return to the latest. It does not undo database changes.
-- [ ] [Claude] Update `infrastructure.md` and the README with the publishable key, smoke email, deploy flow and the Supabase grants rule below.
+- [x] [Claude] Update `infrastructure.md` and the README with the publishable key, smoke email, deploy flow and the Supabase grants rule below.
 - [ ] [You] Sign in a few days before each tournament; free Supabase projects pause after about 7 idle days.
 
 ## If something goes wrong
@@ -65,3 +65,4 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 
 - **2026-12-22, first deploy:** https://home-tournament.jakubwosiak99.workers.dev, version `3840c5d4-70fd-49ae-8e09-17c6a123bdb1`, from commit `f179820`. All 8 smoke steps passed.
 - **CPU time:** 8 logged requests used 1 to 15 ms, and 3 went over the free plan's 10 ms limit. All succeeded. Watch for error 1102.
+- **2026-12-23, first automatic deploy:** version `dcb0b172-63a5-43c6-a10b-bf82f75d42fc`, from commit `9c1483b` (PR #2). All 8 smoke steps passed.

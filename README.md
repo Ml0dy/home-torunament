@@ -118,15 +118,19 @@ No database tables or migrations are required — this project uses Supabase Aut
 
 If you prefer to use a hosted Supabase project, add these variables to your `.env` and `.dev.vars` files:
 
-| Variable       | Description                                                |
-| -------------- | ---------------------------------------------------------- |
-| `SUPABASE_URL` | Project URL from Supabase dashboard → Settings → API       |
-| `SUPABASE_KEY` | `anon` public key from Supabase dashboard → Settings → API |
+| Variable       | Description                                                   |
+| -------------- | ------------------------------------------------------------- |
+| `SUPABASE_URL` | Project URL from Supabase dashboard → Settings → API          |
+| `SUPABASE_KEY` | Publishable key from Supabase dashboard → Settings → API Keys |
 
 ```
 SUPABASE_URL=https://<project-ref>.supabase.co
-SUPABASE_KEY=<anon-key>
+SUPABASE_KEY=<publishable-key>
 ```
+
+Use the publishable key, not the legacy `anon` key (deprecated in early 2027), and never the secret key.
+
+When you add tables: hosted Supabase does not expose new tables to the Data API automatically. Each migration needs explicit `GRANT`s as well as RLS policies; without them, queries fail with error `42501`.
 
 ### Email confirmation in local development
 
@@ -153,19 +157,15 @@ Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_
 
 This project deploys to [Cloudflare Workers](https://workers.cloudflare.com/).
 
-1. Build the project:
+Production: https://home-tournament.jakubwosiak99.workers.dev
 
-```bash
-npm run build
-```
+Every merge to `master` deploys automatically, including documentation-only changes. The `deploy` job in `.github/workflows/ci.yml` runs after `ci` and `smoke` pass. It needs two GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (limited to editing Workers on this account) and `CLOUDFLARE_ACCOUNT_ID`.
 
-2. Deploy with Wrangler:
+The running app reads `SUPABASE_URL` and `SUPABASE_KEY` from Workers secrets. Set them with `npx wrangler secret put <NAME>`; a deploy without them fails.
 
-```bash
-npx wrangler deploy
-```
+To deploy by hand, run `npm run build && npx wrangler deploy`. To return to the previous version, run `npx wrangler rollback`; it does not undo database changes.
 
-Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or via `npx wrangler secret put`.
+The first deploy and its history are recorded in `context/deployment/deploy-plan.md`.
 
 ## Smoke test
 
@@ -178,14 +178,23 @@ BASE_URL=http://localhost:4321 npm run smoke
 
 It needs a reachable Supabase instance (local or cloud) with email confirmation disabled.
 
+Hosted Supabase rejects `example.com` addresses, so set `SMOKE_EMAIL` when testing production. The script adds a unique tag per run:
+
+```bash
+BASE_URL=https://home-tournament.jakubwosiak99.workers.dev SMOKE_EMAIL=smoke@home-tournament.jakubwosiak99.workers.dev npm run smoke
+```
+
+Each production run leaves a `smoke+smoke-<timestamp>@…` account; delete it in Supabase under Authentication → Users.
+
 > **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
 
 ## CI
 
-GitHub Actions runs two jobs on every push and PR to `master`:
+GitHub Actions runs `ci` and `smoke` on every push and PR to `master`, and `deploy` only on pushes to `master`:
 
-- **ci** — lint, `astro check` and build. Configure `SUPABASE_URL` and `SUPABASE_KEY` as repository secrets for the build step.
+- **ci** — lint, `astro check` and build. The build needs no Supabase secrets; it only warns that they are missing.
 - **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
+- **deploy** — after both jobs pass, builds, runs `wrangler deploy` and checks that production responds. One deploy runs at a time.
 
 ## License
 
