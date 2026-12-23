@@ -268,23 +268,23 @@ Migracja tylko dodaje tabelę, więc poprzednia wersja aplikacji działa z nową
 
 #### Automated
 
-- [x] 1.1 Migracja nakłada się na lokalną bazę: `npx supabase migration up`
-- [x] 1.2 Test izolacji przechodzi: `npm run test:rls`
-- [x] 1.3 Lint i typy przechodzą: `npm run lint` i `npx astro check`
-- [x] 1.4 Build i dotychczasowy smoke test przechodzą
+- [x] 1.1 Migracja nakłada się na lokalną bazę: `npx supabase migration up` — d5c94fe
+- [x] 1.2 Test izolacji przechodzi: `npm run test:rls` — d5c94fe
+- [x] 1.3 Lint i typy przechodzą: `npm run lint` i `npx astro check` — d5c94fe
+- [x] 1.4 Build i dotychczasowy smoke test przechodzą — d5c94fe
 
 ### Phase 2: Tworzenie, lista i strona turnieju
 
 #### Automated
 
-- [ ] 2.1 Lint, typy i build przechodzą
-- [ ] 2.2 Test izolacji przechodzi: `npm run test:rls`
-- [ ] 2.3 Rozszerzony smoke test przechodzi na podglądzie produkcyjnego buildu: `npm run smoke`
+- [x] 2.1 Lint, typy i build przechodzą
+- [x] 2.2 Test izolacji przechodzi: `npm run test:rls`
+- [x] 2.3 Rozszerzony smoke test przechodzi na podglądzie produkcyjnego buildu: `npm run smoke`
 
 #### Manual
 
-- [ ] 2.4 Na telefonie logowanie, utworzenie turnieju i powrót do listy działają bez poziomego przewijania, także z nazwą o długości 80 znaków
-- [ ] 2.5 Komunikaty o błędnej nazwie i stan pusty są zrozumiałe
+- [x] 2.4 Na telefonie logowanie, utworzenie turnieju i powrót do listy działają bez poziomego przewijania, także z nazwą o długości 80 znaków
+- [x] 2.5 Komunikaty o błędnej nazwie i stan pusty są zrozumiałe
 
 ### Phase 3: Polska strona główna i panel
 
