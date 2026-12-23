@@ -277,25 +277,25 @@ Migracja tylko dodaje tabelę, więc poprzednia wersja aplikacji działa z nową
 
 #### Automated
 
-- [x] 2.1 Lint, typy i build przechodzą
-- [x] 2.2 Test izolacji przechodzi: `npm run test:rls`
-- [x] 2.3 Rozszerzony smoke test przechodzi na podglądzie produkcyjnego buildu: `npm run smoke`
+- [x] 2.1 Lint, typy i build przechodzą — 293cc09
+- [x] 2.2 Test izolacji przechodzi: `npm run test:rls` — 293cc09
+- [x] 2.3 Rozszerzony smoke test przechodzi na podglądzie produkcyjnego buildu: `npm run smoke` — 293cc09
 
 #### Manual
 
-- [x] 2.4 Na telefonie logowanie, utworzenie turnieju i powrót do listy działają bez poziomego przewijania, także z nazwą o długości 80 znaków
-- [x] 2.5 Komunikaty o błędnej nazwie i stan pusty są zrozumiałe
+- [x] 2.4 Na telefonie logowanie, utworzenie turnieju i powrót do listy działają bez poziomego przewijania, także z nazwą o długości 80 znaków — 293cc09
+- [x] 2.5 Komunikaty o błędnej nazwie i stan pusty są zrozumiałe — 293cc09
 
 ### Phase 3: Polska strona główna i panel
 
 #### Automated
 
-- [ ] 3.1 Lint, typy i build przechodzą
-- [ ] 3.2 Smoke test przechodzi i potwierdza polską treść strony głównej
+- [x] 3.1 Lint, typy i build przechodzą
+- [x] 3.2 Smoke test przechodzi i potwierdza polską treść strony głównej
 
 #### Manual
 
-- [ ] 3.3 Strona główna i panel są po polsku i wyglądają poprawnie na telefonie oraz laptopie
+- [x] 3.3 Strona główna i panel są po polsku i wyglądają poprawnie na telefonie oraz laptopie
 
 ### Phase 4: Migracje w pipeline
 

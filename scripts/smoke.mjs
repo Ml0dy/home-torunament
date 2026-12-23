@@ -58,7 +58,7 @@ let tournamentPath = "";
 let foreignBody = "";
 
 const steps = [
-  ["home renders", () => request("/"), { status: 200 }],
+  ["home renders in Polish", () => request("/"), { status: 200, includes: "Załóż konto" }],
   ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
   [
     "signup creates account",
@@ -75,6 +75,7 @@ const steps = [
     () => post(request, "/api/auth/signin", { email, password }),
     { status: 302, location: "/dashboard" },
   ],
+  ["home recognizes the signed-in user", () => request("/"), { status: 200, includes: "Wyloguj się" }],
   ["dashboard starts with an empty list", () => request("/dashboard"), { status: 200, includes: EMPTY_LIST }],
   [
     "blank tournament name is rejected",
