@@ -48,8 +48,8 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 
 - [x] [You] Add `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PROJECT_ID` to GitHub.
 - [x] [Claude] Apply migrations in the `deploy` job, after the build and before `wrangler deploy`. Run `npm run test:rls` in the `smoke` job.
-- [ ] [You] Confirm that the three secrets point at the project the production app uses, then merge the S-01 PR.
-- [ ] [Claude] Confirm the first production migration and rerun smoke.
+- [x] [You] Confirm that the three secrets point at the project the production app uses, then merge the S-01 PR.
+- [x] [Claude] Confirm the first production migration and rerun smoke.
 
 ## If something goes wrong
 
