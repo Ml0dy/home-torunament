@@ -76,7 +76,9 @@ check("B cannot update A's tournament", update.data?.code === PERMISSION_DENIED,
 const remove = await request(rowPath, { method: "DELETE", token: b.token });
 check("B cannot delete A's tournament", remove.data?.code === PERMISSION_DENIED, remove);
 
-// Without return=minimal the read policy would reject the returned row and hide a broken insert policy.
+// Here the missing grant on owner_id rejects the insert, before the insert policy is even evaluated.
+// For a table where clients may set such a column, check the message too ("violates row-level security policy").
+// return=minimal keeps the read policy from rejecting the returned row and masking the result.
 const spoofed = await request(TABLE, {
   method: "POST",
   token: b.token,

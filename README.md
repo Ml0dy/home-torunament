@@ -188,9 +188,11 @@ It needs these GitHub Actions secrets:
 
 Keep migrations additive (new tables and columns). The previous app version must keep working on the new schema, because migrations run first and are never rolled back.
 
+Never edit, rename or delete a migration that is on `master`, also when reverting a pull request: `supabase db push` would then refuse to run and block every deploy. A new migration needs a later timestamp than all migrations on `master`. CI checks both on pull requests; locally run `npm run check:migrations -- origin/master`.
+
 The running app reads `SUPABASE_URL` and `SUPABASE_KEY` from Workers secrets. Set them with `npx wrangler secret put <NAME>`; a deploy without them fails.
 
-To deploy by hand, run `npm run build && npx wrangler deploy`. To return to the previous version, run `npx wrangler rollback`; it does not undo database changes. Fix a bad migration with another migration.
+To deploy by hand, run `npm run build && npx wrangler deploy`. This skips database migrations, so use it only when the production database is already up to date. To return to the previous version, run `npx wrangler rollback`; it does not undo database changes. Fix a bad migration with another migration.
 
 The first deploy and its history are recorded in `context/deployment/deploy-plan.md`.
 
@@ -219,7 +221,7 @@ Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smok
 
 GitHub Actions runs `ci` and `smoke` on every push and PR to `master`, and `deploy` only on pushes to `master`:
 
-- **ci** — lint, `astro check` and build. The build needs no Supabase secrets; it only warns that they are missing.
+- **ci** — migration history check (pull requests only), lint, `astro check` and build. The build needs no Supabase secrets; it only warns that they are missing.
 - **smoke** — starts a local Supabase via the Supabase CLI, runs `npm run test:rls`, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
 - **deploy** — after both jobs pass, builds, applies database migrations, runs `wrangler deploy` and checks that production responds. One deploy runs at a time.
 

@@ -42,6 +42,7 @@ function createSession() {
     return {
       status: response.status,
       location: response.headers.get("location") ?? "",
+      cacheControl: response.headers.get("cache-control") ?? "",
       body: await response.text(),
     };
   };
@@ -77,6 +78,7 @@ const steps = [
   ],
   ["home recognizes the signed-in user", () => request("/"), { status: 200, includes: "Wyloguj się" }],
   ["dashboard starts with an empty list", () => request("/dashboard"), { status: 200, includes: EMPTY_LIST }],
+  ["private pages are never cached", () => request("/dashboard"), { status: 200, cacheControl: "private, no-store" }],
   [
     "blank tournament name is rejected",
     () => post(request, "/api/tournaments", { name: "   " }),
@@ -153,13 +155,14 @@ for (const [name, run, expected] of steps) {
   const ok =
     actual.status === expected.status &&
     (expected.location === undefined || actual.location.startsWith(expected.location)) &&
+    (expected.cacheControl === undefined || actual.cacheControl === expected.cacheControl) &&
     (expected.includes === undefined || actual.body.includes(expected.includes)) &&
     (expected.body === undefined || actual.body === expected.body());
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${actual.status} ${actual.location}`);
   if (!ok) {
     failed++;
     console.log(
-      `      expected ${expected.status} ${expected.location ?? ""}${expected.includes ? `, page with "${expected.includes}"` : ""}${expected.body ? ", identical page" : ""}`,
+      `      expected ${expected.status} ${expected.location ?? ""}${expected.includes ? `, page with "${expected.includes}"` : ""}${expected.body ? ", identical page" : ""}${expected.cacheControl ? `, Cache-Control: ${expected.cacheControl}` : ""}`,
     );
   }
 }

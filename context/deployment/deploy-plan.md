@@ -60,7 +60,7 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 - **Error 1102 / 1027:** CPU limit / daily request cap. Check the logs before considering the paid plan.
 - **Bad first deploy:** there is no good version to roll back to, so fix and redeploy. Only you delete Workers or projects.
 - **Later tables return `42501`:** new tables [need explicit grants](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) as well as RLS. Follow `supabase/migrations/20261223150434_create_tournaments.sql`.
-- **The migration step fails:** nothing was deployed and the previous version keeps running. Check the three Supabase secrets, then a paused project, then the SQL. Fix the SQL in the same migration only if it was never applied; otherwise add a new one.
+- **The migration step fails:** nothing was deployed and the previous version keeps running. If the message mentions migration versions or files, a migration was deleted, renamed or added with an older timestamp: restore it or give the new one a later timestamp. Otherwise check the three Supabase secrets, then a paused project, then the SQL. Fix the SQL in the same migration only if it was never applied; otherwise add a new one.
 
 ## Decisions
 

@@ -3,10 +3,9 @@ import Topbar from "@/components/Topbar.astro";
 import Layout from "@/layouts/Layout.astro";
 import { formatDateTime } from "@/lib/format-date";
 import { getFormErrorMessage, listTournaments, TOURNAMENT_NAME_MAX_LENGTH } from "@/lib/services/tournaments";
-import { createClient } from "@/lib/supabase";
 
 const formError = getFormErrorMessage(Astro.url.searchParams.get("error"));
-const supabase = createClient(Astro.request.headers, Astro.cookies);
+const { supabase } = Astro.locals;
 const tournaments = supabase ? await listTournaments(supabase).catch(() => null) : null;
 ---
 
@@ -92,9 +91,10 @@ const tournaments = supabase ? await listTournaments(supabase).catch(() => null)
     form.addEventListener("submit", () => {
       button.disabled = true;
     });
-    // The browser can restore the page with the button still disabled after "back".
-    window.addEventListener("pageshow", () => {
+    // After "back" the browser can restore the page as it was: without the new tournament and with the button disabled.
+    window.addEventListener("pageshow", (event) => {
       button.disabled = false;
+      if (event.persisted) window.location.reload();
     });
   }
 </script>

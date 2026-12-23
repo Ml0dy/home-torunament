@@ -3,7 +3,6 @@ import Topbar from "@/components/Topbar.astro";
 import Layout from "@/layouts/Layout.astro";
 import { formatDateTime } from "@/lib/format-date";
 import { findTournament } from "@/lib/services/tournaments";
-import { createClient } from "@/lib/supabase";
 import type { Tournament } from "@/types";
 
 let tournament: Tournament | null = null;
@@ -13,7 +12,7 @@ let problem = {
   description: "Sprawdź adres albo wybierz turniej z listy.",
 };
 
-const supabase = createClient(Astro.request.headers, Astro.cookies);
+const { supabase } = Astro.locals;
 try {
   if (!supabase) throw new Error("Supabase is not configured");
   tournament = await findTournament(supabase, Astro.params.id);

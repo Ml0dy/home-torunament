@@ -1,12 +1,11 @@
 import type { APIRoute } from "astro";
 import { createTournament, parseTournamentName, type TournamentFormError } from "@/lib/services/tournaments";
-import { createClient } from "@/lib/supabase";
 
 export const prerender = false;
 
 export const POST: APIRoute = async (context) => {
-  const supabase = createClient(context.request.headers, context.cookies);
-  if (!supabase || !context.locals.user) {
+  const { supabase, user } = context.locals;
+  if (!supabase || !user) {
     return context.redirect("/auth/signin");
   }
 
