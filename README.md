@@ -188,7 +188,9 @@ It needs these GitHub Actions secrets:
 
 Keep migrations additive (new tables and columns). The previous app version must keep working on the new schema, because migrations run first and are never rolled back.
 
-Never edit, rename or delete a migration that is on `master`, also when reverting a pull request: `supabase db push` would then refuse to run and block every deploy. A new migration needs a later timestamp than all migrations on `master`. CI checks both on pull requests; locally run `npm run check:migrations -- origin/master`.
+Never edit, rename or delete a migration that is on `master`, also when reverting a pull request. After a deleted or renamed one `supabase db push` refuses to run and blocks every deploy; after an edited one it reports success, but production silently keeps the old version. A new migration needs a later timestamp than all migrations on `master`. CI checks this on pull requests and again before each deploy; locally run `npm run check:migrations -- origin/master`.
+
+The one exception is a migration that failed in production and was never applied. It blocks all later ones, so fix it in the same file: check in the log of the failed `deploy` job that this migration caused the error, then add the line `-- never applied: <URL of that run>` to the file. The check accepts an edit only with a new line like this.
 
 The running app reads `SUPABASE_URL` and `SUPABASE_KEY` from Workers secrets. Set them with `npx wrangler secret put <NAME>`; a deploy without them fails.
 

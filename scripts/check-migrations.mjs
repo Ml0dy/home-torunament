@@ -1,5 +1,8 @@
 // Checks that this branch only adds migrations on top of those in the base branch.
-// Otherwise `supabase db push` refuses to run after the merge and blocks every deploy.
+// After a deleted, renamed or older migration `supabase db push` refuses to run and blocks every deploy.
+// After an edited one it reports success, but production silently keeps the old version.
+// Exception: a migration that failed in production and was never applied has to be edited, or it blocks every later one.
+// Mark it with a new line `-- never applied: <URL of the failed deploy run>`.
 // Usage: node scripts/check-migrations.mjs <base git ref>. Compares commits, not uncommitted files.
 
 import { execFileSync } from "node:child_process";
@@ -25,6 +28,18 @@ function migrationsAt(ref) {
   );
 }
 
+/** The "never applied" lines of a migration. */
+function markersAt(ref, name) {
+  const sql = execFileSync("git", ["show", `${ref}:supabase/migrations/${name}`], { encoding: "utf8" });
+  return sql.match(/^-- never applied: https:\/\/github\.com\/\S+\/actions\/runs\/\d+\S*$/gm) ?? [];
+}
+
+/** True if this edit adds a new marker; one from an earlier repair does not allow another edit. */
+function isMarkedRepair(name) {
+  const old = markersAt(baseRef, name);
+  return markersAt("HEAD", name).some((marker) => !old.includes(marker));
+}
+
 const versionOf = (name) => name.split("_")[0];
 
 const base = migrationsAt(baseRef);
@@ -34,8 +49,13 @@ const problems = [];
 
 for (const [name, hash] of base) {
   if (!head.has(name))
-    problems.push(`${name} was deleted or renamed; restore it and undo its effect in a new migration`);
-  else if (head.get(name) !== hash) problems.push(`${name} was edited; restore it and add a new migration instead`);
+    problems.push(
+      `${name} is missing: if this branch is behind the base, update it; if it was deleted or renamed, restore it and undo its effect in a new migration`,
+    );
+  else if (head.get(name) !== hash && !isMarkedRepair(name))
+    problems.push(
+      `${name} was edited; restore it and add a new migration instead (if it never ran in production, see README, "Deployment")`,
+    );
 }
 
 const seen = new Set();
