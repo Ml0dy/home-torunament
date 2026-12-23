@@ -5,7 +5,7 @@ home-tournament: a round-robin tournament web app for organizers. Astro 7 SSR on
 ## Hard rules
 
 - Enforce data isolation in Postgres RLS: enable RLS on every new table with per-operation policies scoped to the owning organizer. A request for another organizer's tournament (page or API) must return "not found" and never reveal that it exists.
-- Add every new organizer-only page to `PROTECTED_ROUTES` in `src/middleware.ts`. Today it lists only `/dashboard`.
+- Add every new organizer-only page to `PROTECTED_ROUTES` in `src/middleware.ts`. Today it lists `/dashboard` and `/tournaments`.
 - Secrets go only in `.env` and `.dev.vars`.
 - Never write under `context/archive/`.
 - Edit this file only outside the `@przeprogramowani/10x-cli` BEGIN/END markers; the CLI rewrites that block on sync.
@@ -15,12 +15,13 @@ home-tournament: a round-robin tournament web app for organizers. Astro 7 SSR on
 - `npm run dev`: dev server on http://localhost:4321 (workerd). It detaches immediately; manage it with `npx astro dev status | logs | stop`.
 - `npm run lint` / `npx astro check`: type-checked ESLint and type check. Run `npx astro sync` first after changing the env schema.
 - `npm run build` / `npm run preview`: production build and its preview.
-- `npm run smoke`: auth-flow smoke test against a running server (`BASE_URL`, default `http://localhost:4321`).
-  - Never ask the user for a smoke-test email or use a personal one; the app sends no emails. Locally the script generates it. Against production, run `BASE_URL=https://home-tournament.jakubwosiak99.workers.dev SMOKE_EMAIL=smoke@home-tournament.jakubwosiak99.workers.dev npm run smoke` (hosted Supabase rejects `example.com`; the script adds a unique tag per run). Each run leaves a `smoke+smoke-<timestamp>@…` account in Supabase; tell the user so they can delete it.
+- `npm run test:rls`: account isolation test, straight against the local database (needs `SUPABASE_URL` and `SUPABASE_KEY` of the local Supabase in the environment; see README). Extend it for every new table.
+- `npm run smoke`: auth and tournament smoke test against a running server (`BASE_URL`, default `http://localhost:4321`).
+  - Never ask the user for a smoke-test email or use a personal one; the app sends no emails. Locally the script generates it. Against production, run `BASE_URL=https://home-tournament.jakubwosiak99.workers.dev SMOKE_EMAIL=smoke@home-tournament.jakubwosiak99.workers.dev npm run smoke` (hosted Supabase rejects `example.com`; the script adds a unique tag per run). Each run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smoke+smoke-<timestamp>-b@…`, and one tournament in Supabase; tell the user so they can delete the accounts (the tournament goes with its owner).
 
 ## Testing
 
-No unit-test runner is configured; `scripts/smoke.mjs` is the only automated test. Keep domain logic (schedule generation, standings with the PRD tie-break order) as pure functions in `src/lib/services/`, testable without Astro or Supabase.
+No unit-test runner is configured; the automated tests are `scripts/rls.mjs` (database) and `scripts/smoke.mjs` (running app). Keep domain logic (schedule generation, standings with the PRD tie-break order) as pure functions in `src/lib/services/`, testable without Astro or Supabase.
 
 ## Configuration
 
@@ -42,7 +43,7 @@ Paths below that do not exist yet are target locations; create them on first use
 
 - Commit convention: not defined yet (no history).
 - Pre-commit hooks run `eslint --fix` and `prettier --write` on staged files.
-- CI (@.github/workflows/ci.yml, push/PR to `master`) runs sync, lint, `astro check`, build and the smoke test; run them locally before a PR.
+- CI (@.github/workflows/ci.yml, push/PR to `master`) runs sync, lint, `astro check`, build, the RLS test and the smoke test; run them locally before a PR. A push to `master` also applies new migrations to the production database before deploying, so keep migrations additive.
 
 <!-- BEGIN @przeprogramowani/10x-cli -->
 

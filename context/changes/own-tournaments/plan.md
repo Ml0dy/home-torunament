@@ -290,12 +290,12 @@ Migracja tylko dodaje tabelę, więc poprzednia wersja aplikacji działa z nową
 
 #### Automated
 
-- [x] 3.1 Lint, typy i build przechodzą
-- [x] 3.2 Smoke test przechodzi i potwierdza polską treść strony głównej
+- [x] 3.1 Lint, typy i build przechodzą — d2e8dd9
+- [x] 3.2 Smoke test przechodzi i potwierdza polską treść strony głównej — d2e8dd9
 
 #### Manual
 
-- [x] 3.3 Strona główna i panel są po polsku i wyglądają poprawnie na telefonie oraz laptopie
+- [x] 3.3 Strona główna i panel są po polsku i wyglądają poprawnie na telefonie oraz laptopie — d2e8dd9
 
 ### Phase 4: Migracje w pipeline
 
