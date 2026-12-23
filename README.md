@@ -55,7 +55,8 @@ npm run dev
 - `npm run lint` - Run ESLint with type-checked rules
 - `npm run lint:fix` - Auto-fix ESLint issues
 - `npm run format` - Run Prettier
-- `npm run smoke` - Smoke test the auth flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
+- `npm run smoke` - Smoke test the auth and tournament flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
+- `npm run test:rls` - Test account isolation directly in the local database (see [Database migrations](#database-migrations))
 
 ## Project Structure
 
@@ -73,7 +74,7 @@ npm run dev
 
 ## Supabase Configuration
 
-This project uses [Supabase](https://supabase.com/) for authentication. Environment variables are declared via Astro's `astro:env` schema and are treated as **server-only secrets** — they are never exposed to the client.
+This project uses [Supabase](https://supabase.com/) for authentication and the database. Environment variables are declared via Astro's `astro:env` schema and are treated as **server-only secrets** — they are never exposed to the client.
 
 ### First-time setup (local, no cloud project needed)
 
@@ -112,7 +113,20 @@ npx supabase stop
 
 The local Studio UI is available at `http://localhost:54323`.
 
-No database tables or migrations are required — this project uses Supabase Auth's built-in `auth.users` table only.
+### Database migrations
+
+Tables and access rules live in `supabase/migrations/`. `npx supabase start` applies them to a new local database; after pulling or adding a migration, run:
+
+```bash
+npx supabase migration up
+```
+
+`scripts/rls.mjs` then proves, with two accounts and an anonymous user, that nobody can read or change someone else's tournaments. It refuses to run against anything but a local Supabase:
+
+```bash
+eval "$(npx supabase status -o env 2>/dev/null | grep -E '^(API_URL|ANON_KEY)=')"
+SUPABASE_URL=$API_URL SUPABASE_KEY=$ANON_KEY npm run test:rls
+```
 
 ### Using a cloud Supabase project instead
 
@@ -144,12 +158,13 @@ Users can then sign in immediately after sign-up without clicking a confirmation
 
 ### Auth routes
 
-| Route                 | Description                                                             |
-| --------------------- | ----------------------------------------------------------------------- |
-| `/auth/signin`        | Email/password sign-in form                                             |
-| `/auth/signup`        | Email/password sign-up form                                             |
-| `/auth/confirm-email` | Post-signup "check your inbox" page                                     |
-| `/dashboard`          | Example protected page (redirects to `/auth/signin` if unauthenticated) |
+| Route                 | Description                                                      |
+| --------------------- | ---------------------------------------------------------------- |
+| `/auth/signin`        | Email/password sign-in form                                      |
+| `/auth/signup`        | Email/password sign-up form                                      |
+| `/auth/confirm-email` | Post-signup "check your inbox" page                              |
+| `/dashboard`          | Own tournaments (redirects to `/auth/signin` if unauthenticated) |
+| `/tournaments/<id>`   | One tournament; 404 unless it belongs to the signed-in organizer |
 
 Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication.
 
@@ -159,17 +174,31 @@ This project deploys to [Cloudflare Workers](https://workers.cloudflare.com/).
 
 Production: https://home-tournament.jakubwosiak99.workers.dev
 
-Every merge to `master` deploys automatically, including documentation-only changes. The `deploy` job in `.github/workflows/ci.yml` runs after `ci` and `smoke` pass. It needs two GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (limited to editing Workers on this account) and `CLOUDFLARE_ACCOUNT_ID`.
+Every merge to `master` deploys automatically, including documentation-only changes. The `deploy` job in `.github/workflows/ci.yml` runs after `ci` and `smoke` pass. It builds the app, applies new migrations to the production database and only then deploys; a failed migration stops the deploy.
+
+It needs these GitHub Actions secrets:
+
+| Secret                  | Description                                                 |
+| ----------------------- | ----------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | Limited to editing Workers on this account                  |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account                                          |
+| `SUPABASE_ACCESS_TOKEN` | Personal access token of the Supabase account               |
+| `SUPABASE_DB_PASSWORD`  | Database password of the production project                 |
+| `SUPABASE_PROJECT_ID`   | Reference of the project that the production app reads from |
+
+Keep migrations additive (new tables and columns). The previous app version must keep working on the new schema, because migrations run first and are never rolled back.
+
+Never edit, rename or delete a migration that is on `master`, also when reverting a pull request: `supabase db push` would then refuse to run and block every deploy. A new migration needs a later timestamp than all migrations on `master`. CI checks both on pull requests; locally run `npm run check:migrations -- origin/master`.
 
 The running app reads `SUPABASE_URL` and `SUPABASE_KEY` from Workers secrets. Set them with `npx wrangler secret put <NAME>`; a deploy without them fails.
 
-To deploy by hand, run `npm run build && npx wrangler deploy`. To return to the previous version, run `npx wrangler rollback`; it does not undo database changes.
+To deploy by hand, run `npm run build && npx wrangler deploy`. This skips database migrations, so use it only when the production database is already up to date. To return to the previous version, run `npx wrangler rollback`; it does not undo database changes. Fix a bad migration with another migration.
 
 The first deploy and its history are recorded in `context/deployment/deploy-plan.md`.
 
 ## Smoke test
 
-`scripts/smoke.mjs` is a dependency-free Node script that walks the whole auth flow (sign-up, sign-in, protected page, sign-out) over HTTP. Run it against the dev server or the production preview after dependency upgrades:
+`scripts/smoke.mjs` is a dependency-free Node script that walks the auth and tournament flow over HTTP: sign-up, sign-in, creating a tournament, the list, and a second account that must not see it. Run it against the dev server or the production preview after dependency upgrades:
 
 ```bash
 npm run dev            # or: npm run build && npm run preview
@@ -184,7 +213,7 @@ Hosted Supabase rejects `example.com` addresses, so set `SMOKE_EMAIL` when testi
 BASE_URL=https://home-tournament.jakubwosiak99.workers.dev SMOKE_EMAIL=smoke@home-tournament.jakubwosiak99.workers.dev npm run smoke
 ```
 
-Each production run leaves a `smoke+smoke-<timestamp>@…` account; delete it in Supabase under Authentication → Users.
+Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smoke+smoke-<timestamp>-b@…`, and one tournament. Delete the accounts in Supabase under Authentication → Users; the tournament goes with its owner.
 
 > **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
 
@@ -192,9 +221,9 @@ Each production run leaves a `smoke+smoke-<timestamp>@…` account; delete it in
 
 GitHub Actions runs `ci` and `smoke` on every push and PR to `master`, and `deploy` only on pushes to `master`:
 
-- **ci** — lint, `astro check` and build. The build needs no Supabase secrets; it only warns that they are missing.
-- **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
-- **deploy** — after both jobs pass, builds, runs `wrangler deploy` and checks that production responds. One deploy runs at a time.
+- **ci** — migration history check (pull requests only), lint, `astro check` and build. The build needs no Supabase secrets; it only warns that they are missing.
+- **smoke** — starts a local Supabase via the Supabase CLI, runs `npm run test:rls`, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
+- **deploy** — after both jobs pass, builds, applies database migrations, runs `wrangler deploy` and checks that production responds. One deploy runs at a time.
 
 ## License
 

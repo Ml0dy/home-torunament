@@ -44,6 +44,13 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 - [x] [Claude] Update `infrastructure.md` and the README with the publishable key, smoke email, deploy flow and the Supabase grants rule below.
 - [ ] [You] Sign in a few days before each tournament; free Supabase projects pause after about 7 idle days.
 
+## Phase 7: Database migrations (S-01)
+
+- [x] [You] Add `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PROJECT_ID` to GitHub.
+- [x] [Claude] Apply migrations in the `deploy` job, after the build and before `wrangler deploy`. Run `npm run test:rls` in the `smoke` job.
+- [ ] [You] Confirm that the three secrets point at the project the production app uses, then merge the S-01 PR.
+- [ ] [Claude] Confirm the first production migration and rerun smoke.
+
 ## If something goes wrong
 
 - **Login callback fails:** use a scoped `CLOUDFLARE_API_TOKEN` in your terminal instead.
@@ -52,12 +59,14 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 - **Every auth call fails:** check for a paused project or a wrong URL or key before debugging code.
 - **Error 1102 / 1027:** CPU limit / daily request cap. Check the logs before considering the paid plan.
 - **Bad first deploy:** there is no good version to roll back to, so fix and redeploy. Only you delete Workers or projects.
-- **Later tables return `42501`:** new tables [need explicit grants](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) as well as RLS. There are no migrations yet, so this doesn't block the deploy.
+- **Later tables return `42501`:** new tables [need explicit grants](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) as well as RLS. Follow `supabase/migrations/20261223150434_create_tournaments.sql`.
+- **The migration step fails:** nothing was deployed and the previous version keeps running. If the message mentions migration versions or files, a migration was deleted, renamed or added with an older timestamp: restore it or give the new one a later timestamp. Otherwise check the three Supabase secrets, then a paused project, then the SQL. Fix the SQL in the same migration only if it was never applied; otherwise add a new one.
 
 ## Decisions
 
 - **Approval (2026-12-22):** merging to `master` approves a production deploy.
 - **History:** every change goes branch, commits, PR, green CI, merge commit. No direct pushes to `master`, even when working solo.
+- **Migrations (2026-12-23):** CI applies them on merge to `master`, before the deploy. They are additive only, because `wrangler rollback` does not undo them.
 - **Two PRs:** Phase 1 is merged before the first deploy; Phase 5 adds the deploy job in its own PR.
 - **Not included:** custom domain, staging, database schema, and the sign-up page that still sends users to "confirm your email" (an FR-001 fix for later).
 

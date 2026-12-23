@@ -1,0 +1,51 @@
+---
+import Topbar from "@/components/Topbar.astro";
+import Layout from "@/layouts/Layout.astro";
+import { formatDateTime } from "@/lib/format-date";
+import { findTournament } from "@/lib/services/tournaments";
+import type { Tournament } from "@/types";
+
+let tournament: Tournament | null = null;
+// One message for missing, foreign and malformed ids, so the page never reveals that someone else's tournament exists.
+let problem = {
+  title: "Nie znaleziono turnieju",
+  description: "Sprawdź adres albo wybierz turniej z listy.",
+};
+
+const { supabase } = Astro.locals;
+try {
+  if (!supabase) throw new Error("Supabase is not configured");
+  tournament = await findTournament(supabase, Astro.params.id);
+  if (!tournament) Astro.response.status = 404;
+} catch {
+  Astro.response.status = 500;
+  problem = {
+    title: "Nie udało się wczytać turnieju",
+    description: "Odśwież stronę albo spróbuj za chwilę.",
+  };
+}
+---
+
+<Layout title={tournament?.name ?? problem.title}>
+  <div class="bg-cosmic min-h-screen p-4 text-white sm:p-8">
+    <div class="mx-auto max-w-2xl">
+      <Topbar />
+
+      <main>
+        <a href="/dashboard" class="mb-4 inline-block text-sm text-purple-300 hover:underline">
+          ← Moje turnieje
+        </a>
+        <h1 class="mb-2 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-3xl font-bold wrap-anywhere text-transparent">
+          {tournament?.name ?? problem.title}
+        </h1>
+        {tournament ? (
+          <p class="text-sm text-blue-100/60">
+            Utworzono: <time datetime={tournament.createdAt}>{formatDateTime(tournament.createdAt)}</time>
+          </p>
+        ) : (
+          <p class="text-blue-100/70">{problem.description}</p>
+        )}
+      </main>
+    </div>
+  </div>
+</Layout>

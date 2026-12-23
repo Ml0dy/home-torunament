@@ -1,63 +1,151 @@
-// Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together.
+// Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together,
+// and that one account never sees another account's tournaments.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
 // Hosted Supabase rejects example.com, so pass a real address there: SMOKE_EMAIL=you@domain.com -> you+smoke-<ts>@domain.com
 const [emailUser, emailDomain] = (process.env.SMOKE_EMAIL ?? "").split("@");
-const email =
-  emailUser && emailDomain ? `${emailUser}+smoke-${Date.now()}@${emailDomain}` : `smoke-${Date.now()}@example.com`;
+const runId = Date.now();
+const accountEmail = (tag) =>
+  emailUser && emailDomain ? `${emailUser}+smoke-${tag}@${emailDomain}` : `smoke-${tag}@example.com`;
+const email = accountEmail(runId);
+const otherEmail = accountEmail(`${runId}-b`);
 const password = "Smoke-Test-Passw0rd!";
-const jar = new Map();
+const tournamentName = `Smoke ${runId}`;
 
-function cookieHeader() {
-  return [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
-}
+// Each session keeps its own cookies, like a separate browser.
+function createSession() {
+  const jar = new Map();
 
-function storeCookies(response) {
-  for (const raw of response.headers.getSetCookie()) {
-    const [pair, ...attrs] = raw.split(";");
-    const [name, ...rest] = pair.split("=");
-    const expired = attrs.some((a) => /max-age=0/i.test(a.trim()));
-    if (expired) jar.delete(name.trim());
-    else jar.set(name.trim(), rest.join("="));
+  function storeCookies(response) {
+    for (const raw of response.headers.getSetCookie()) {
+      const [pair, ...attrs] = raw.split(";");
+      const [name, ...rest] = pair.split("=");
+      const expired = attrs.some((a) => /max-age=0/i.test(a.trim()));
+      if (expired) jar.delete(name.trim());
+      else jar.set(name.trim(), rest.join("="));
+    }
   }
+
+  return async function request(path, { method = "GET", form } = {}) {
+    const response = await fetch(BASE_URL + path, {
+      method,
+      redirect: "manual",
+      headers: {
+        Cookie: [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; "),
+        Origin: BASE_URL,
+        ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+      },
+      body: form ? new URLSearchParams(form).toString() : undefined,
+    });
+    storeCookies(response);
+    return {
+      status: response.status,
+      location: response.headers.get("location") ?? "",
+      cacheControl: response.headers.get("cache-control") ?? "",
+      body: await response.text(),
+    };
+  };
 }
 
-async function request(path, { method = "GET", form } = {}) {
-  const response = await fetch(BASE_URL + path, {
-    method,
-    redirect: "manual",
-    headers: {
-      Cookie: cookieHeader(),
-      Origin: BASE_URL,
-      ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
-    },
-    body: form ? new URLSearchParams(form).toString() : undefined,
-  });
-  storeCookies(response);
-  return { status: response.status, location: response.headers.get("location") ?? "" };
-}
+const request = createSession();
+const otherAccount = createSession();
+const anonymous = createSession();
+
+const post = (session, path, form) => session(path, { method: "POST", form });
+const NOT_FOUND = "Nie znaleziono turnieju";
+const EMPTY_LIST = "Nie masz jeszcze turniejów";
+let tournamentPath = "";
+let foreignBody = "";
 
 const steps = [
-  ["home renders", () => request("/"), { status: 200 }],
+  ["home renders in Polish", () => request("/"), { status: 200, includes: "Załóż konto" }],
   ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
   [
     "signup creates account",
-    () => request("/api/auth/signup", { method: "POST", form: { email, password } }),
+    () => post(request, "/api/auth/signup", { email, password }),
     { status: 302, location: "/auth/confirm-email" },
   ],
   [
     "signin rejects wrong password",
-    () => request("/api/auth/signin", { method: "POST", form: { email, password: "wrong" } }),
+    () => post(request, "/api/auth/signin", { email, password: "wrong" }),
     { status: 302, location: "/auth/signin?error=" },
   ],
   [
     "signin accepts correct password",
-    () => request("/api/auth/signin", { method: "POST", form: { email, password } }),
-    { status: 302, location: "/" },
+    () => post(request, "/api/auth/signin", { email, password }),
+    { status: 302, location: "/dashboard" },
   ],
-  ["dashboard renders for signed-in user", () => request("/dashboard"), { status: 200 }],
-  ["signout clears session", () => request("/api/auth/signout", { method: "POST" }), { status: 302, location: "/" }],
+  ["home recognizes the signed-in user", () => request("/"), { status: 200, includes: "Wyloguj się" }],
+  ["dashboard starts with an empty list", () => request("/dashboard"), { status: 200, includes: EMPTY_LIST }],
+  ["private pages are never cached", () => request("/dashboard"), { status: 200, cacheControl: "private, no-store" }],
+  [
+    "blank tournament name is rejected",
+    () => post(request, "/api/tournaments", { name: "   " }),
+    { status: 302, location: "/dashboard?error=name-empty" },
+  ],
+  [
+    "too long tournament name is rejected",
+    () => post(request, "/api/tournaments", { name: "x".repeat(81) }),
+    { status: 302, location: "/dashboard?error=name-too-long" },
+  ],
+  [
+    "dashboard explains the rejected name",
+    () => request("/dashboard?error=name-empty"),
+    { status: 200, includes: "Podaj nazwę turnieju." },
+  ],
+  [
+    "signed-in user creates a tournament",
+    async () => {
+      const response = await post(request, "/api/tournaments", { name: `  ${tournamentName}  ` });
+      tournamentPath = response.location;
+      return response;
+    },
+    { status: 302, location: "/tournaments/" },
+  ],
+  ["owner opens the tournament", () => request(tournamentPath), { status: 200, includes: tournamentName }],
+  ["owner sees the tournament on the list", () => request("/dashboard"), { status: 200, includes: tournamentName }],
+  [
+    "anonymous user cannot open the tournament",
+    () => anonymous(tournamentPath),
+    { status: 302, location: "/auth/signin" },
+  ],
+  [
+    "anonymous user cannot create a tournament",
+    () => post(anonymous, "/api/tournaments", { name: "Anonim" }),
+    { status: 302, location: "/auth/signin" },
+  ],
+  [
+    "second account signs up",
+    () => post(otherAccount, "/api/auth/signup", { email: otherEmail, password }),
+    { status: 302, location: "/auth/confirm-email" },
+  ],
+  [
+    "second account signs in",
+    () => post(otherAccount, "/api/auth/signin", { email: otherEmail, password }),
+    { status: 302, location: "/dashboard" },
+  ],
+  ["second account has an empty list", () => otherAccount("/dashboard"), { status: 200, includes: EMPTY_LIST }],
+  [
+    "second account gets 404 for the tournament",
+    async () => {
+      const response = await otherAccount(tournamentPath);
+      foreignBody = response.body;
+      return response;
+    },
+    { status: 404, includes: NOT_FOUND },
+  ],
+  [
+    "missing tournament looks the same as someone else's",
+    () => otherAccount(`/tournaments/${crypto.randomUUID()}`),
+    { status: 404, body: () => foreignBody },
+  ],
+  [
+    "malformed id looks the same as someone else's",
+    () => otherAccount("/tournaments/not-an-id"),
+    { status: 404, body: () => foreignBody },
+  ],
+  ["signout clears session", () => post(request, "/api/auth/signout"), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
 ];
 
@@ -66,11 +154,16 @@ for (const [name, run, expected] of steps) {
   const actual = await run();
   const ok =
     actual.status === expected.status &&
-    (expected.location === undefined || actual.location.startsWith(expected.location));
+    (expected.location === undefined || actual.location.startsWith(expected.location)) &&
+    (expected.cacheControl === undefined || actual.cacheControl === expected.cacheControl) &&
+    (expected.includes === undefined || actual.body.includes(expected.includes)) &&
+    (expected.body === undefined || actual.body === expected.body());
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${actual.status} ${actual.location}`);
   if (!ok) {
     failed++;
-    console.log(`      expected ${expected.status} ${expected.location ?? ""}`);
+    console.log(
+      `      expected ${expected.status} ${expected.location ?? ""}${expected.includes ? `, page with "${expected.includes}"` : ""}${expected.body ? ", identical page" : ""}${expected.cacheControl ? `, Cache-Control: ${expected.cacheControl}` : ""}`,
+    );
   }
 }
 
