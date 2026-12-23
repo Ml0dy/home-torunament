@@ -16,6 +16,7 @@ home-tournament: a round-robin tournament web app for organizers. Astro 7 SSR on
 - `npm run lint` / `npx astro check`: type-checked ESLint and type check. Run `npx astro sync` first after changing the env schema.
 - `npm run build` / `npm run preview`: production build and its preview.
 - `npm run smoke`: auth-flow smoke test against a running server (`BASE_URL`, default `http://localhost:4321`).
+  - Never ask the user for a smoke-test email or use a personal one; the app sends no emails. Locally the script generates it. Against production, run `BASE_URL=https://home-tournament.jakubwosiak99.workers.dev SMOKE_EMAIL=smoke@home-tournament.jakubwosiak99.workers.dev npm run smoke` (hosted Supabase rejects `example.com`; the script adds a unique tag per run). Each run leaves a `smoke+smoke-<timestamp>@…` account in Supabase; tell the user so they can delete it.
 
 ## Testing
 
