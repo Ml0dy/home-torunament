@@ -1,7 +1,7 @@
 ---
 change_id: gray-green-theme
 title: Szaro-zielony wygląd panelu i wspólne komponenty
-status: planned
+status: impl_reviewed
 created: 2026-12-24
 updated: 2026-12-24
 archived_at: null
@@ -14,3 +14,4 @@ archived_at: null
 - **Wariant kontraktu:** starter z martwym plikiem tokenów. Rozszerzamy istniejące tokeny shadcn, bez drugiego `shadcn init`.
 - **Poza zakresem:** strona turnieju (S-02), ekrany logowania i strona główna (S-07).
 - **Bez `research.md`:** `/10x-research` nie był uruchomiony. Zarzuty z audytu `/10x-ui` są w `plan.md`, sekcja „Charges”.
+- **Dodane w fazie 4 na prośbę użytkownika:** puste pole nazwy pokazuje polski komunikat aplikacji zamiast dymka przeglądarki (`novalidate`).

@@ -70,6 +70,43 @@ const astroConfig = defineConfig({
   },
 });
 
+// Colors come from the role tokens in src/styles/global.css, so one change restyles every view.
+const colorUtilities =
+  "(bg|text|border(-[xytrblse])?|divide(-[xy])?|(inset-)?ring(-offset)?|outline|from|via|to|fill|stroke|((inset|drop|text)-)?shadow|placeholder|accent|caret|decoration)";
+const palette =
+  "(slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)";
+const hardcodedStyles = [
+  String.raw`(^|[\s:])!?${colorUtilities}-(${palette}\b|\[[a-z]+\])`,
+  String.raw`\bbg-cosmic\b`,
+  String.raw`#[0-9a-fA-F]{3,8}\b`,
+  String.raw`\b(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\(`,
+  String.raw`-\[[0-9.]+(px|rem|em)\]`,
+].join("|");
+const hardcodedStylesMessage =
+  "Use role tokens (bg-card, text-muted-foreground, bg-primary) and the spacing scale instead of hardcoded values. See context/foundation/design.md.";
+
+const designConfig = defineConfig({
+  files: ["src/**/*.{astro,tsx}"],
+  // Views still in the old style. S-02 and S-07 remove their entries when they restyle them; do not add new ones.
+  ignores: [
+    "src/components/Welcome.astro",
+    "src/components/auth/**",
+    "src/pages/auth/**",
+    "src/pages/tournaments/\\[id\\].astro",
+  ],
+  rules: {
+    "no-restricted-syntax": [
+      "error",
+      // Links are skipped: an anchor like "#add" looks like a hex color.
+      {
+        selector: `:not(JSXAttribute[name.name="href"]) > Literal[value=/${hardcodedStyles}/]`,
+        message: hardcodedStylesMessage,
+      },
+      { selector: `TemplateElement[value.raw=/${hardcodedStyles}/]`, message: hardcodedStylesMessage },
+    ],
+  },
+});
+
 const scriptsConfig = defineConfig({
   files: ["scripts/**/*.mjs"],
   extends: [tseslint.configs.disableTypeChecked],
@@ -88,6 +125,7 @@ export default defineConfig(
   eslintPluginAstro.configs["flat/recommended"],
   eslintPluginAstro.configs["flat/jsx-a11y-recommended"],
   astroConfig,
+  designConfig,
   scriptsConfig,
   eslintPluginPrettier,
 );

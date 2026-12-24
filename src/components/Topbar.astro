@@ -1,33 +1,37 @@
 ---
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
 const { user } = Astro.locals;
+const action = cn(buttonVariants({ variant: "ghost" }), "px-3");
 ---
 
-<div class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80">
-  {user ? (
-    <>
-      <span class="min-w-0 truncate text-blue-100/70">{user.email}</span>
-      <div class="flex shrink-0 items-center gap-3">
-        <a href="/dashboard" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-          Moje turnieje
-        </a>
-        <form method="POST" action="/api/auth/signout">
-          <button type="submit" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
+<header class="border-border text-foreground mb-6 flex flex-wrap items-center justify-between gap-x-2 sm:flex-nowrap border-b pb-2">
+  <a
+    href={user ? "/dashboard" : "/"}
+    class="font-heading focus-visible:ring-ring inline-flex h-11 shrink-0 items-center rounded-lg text-xl font-bold outline-none hover:underline focus-visible:ring-2"
+  >
+    Domowy Turniej
+  </a>
+  <div class="flex min-w-0 items-center gap-1">
+    {user ? (
+      <>
+        <span class="text-muted-foreground hidden min-w-0 truncate text-sm sm:block">{user.email}</span>
+        <form method="POST" action="/api/auth/signout" class="shrink-0">
+          <button type="submit" class:list={action}>
             Wyloguj się
           </button>
         </form>
-      </div>
-    </>
-  ) : (
-    <>
-      <span class="text-blue-100/70">Nie zalogowano</span>
-      <div class="flex shrink-0 gap-3">
-        <a href="/auth/signin" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
+      </>
+    ) : (
+      <>
+        <a href="/auth/signin" class:list={action}>
           Zaloguj się
         </a>
-        <a href="/auth/signup" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
+        <a href="/auth/signup" class:list={action}>
           Załóż konto
         </a>
-      </div>
-    </>
-  )}
-</div>
+      </>
+    )}
+  </div>
+</header>

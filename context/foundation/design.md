@@ -1,6 +1,6 @@
 # Konwencja wyglądu
 
-Obowiązuje każdy nowy i zmieniany ekran. Wdraża ją S-08 (`gray-green-theme`); do tego czasu istniejące ekrany mają stary, granatowo-fioletowy styl, którego nie kopiujemy.
+Obowiązuje każdy nowy i zmieniany ekran. Panel, górny pasek i baner już ją stosują. Stronę turnieju zmienia S-02, a logowanie i stronę główną S-07; do tego czasu mają stary, granatowo-fioletowy styl, którego nie kopiujemy.
 
 ## Zasady
 
@@ -11,21 +11,33 @@ Obowiązuje każdy nowy i zmieniany ekran. Wdraża ją S-08 (`gray-green-theme`)
 - **Wspólne elementy** (przycisk, pole, karta) importuj z `src/components/ui/`, zamiast kopiować ich klasy.
 - **Kontrast** tekstu co najmniej 4,5 : 1, obramowania pól i fokusu co najmniej 3 : 1.
 
-## Kolory początkowe
+## Kształt i rozmiar
 
-Motyw ciemny, grafitowy. Po wdrożeniu S-08 wartości obowiązujące są w `src/styles/global.css`.
+- **Rogi:** 6 px, klasa `rounded-lg`.
+- **Przyciski i pola:** 44 px wysokości na każdym ekranie, żeby łatwo trafić palcem.
+- **Fokus:** pełna zielona ramka 2 px (`ring-ring`); przy przycisku z odstępem 2 px, bo na zieleni byłaby niewidoczna.
+- **Listy:** wiersze w jednej karcie, oddzielone linią.
+- **Błąd pola:** własny komunikat po polsku, z ikoną, tuż pod polem. Formularz ma `novalidate`, bo dymki przeglądarki są w jej języku.
+- **Podgląd:** wszystkie stany komponentów są na `/dev/ui` przy `npm run dev`.
 
-| Rola                 | Wartość                 | Użycie                         |
-| -------------------- | ----------------------- | ------------------------------ |
-| `background`         | `oklch(0.21 0.006 155)` | tło strony                     |
-| `card`               | `oklch(0.26 0.008 155)` | karty i formularze             |
-| `muted`              | `oklch(0.31 0.009 155)` | wiersz lub karta po najechaniu |
-| `foreground`         | `oklch(0.96 0.004 155)` | tekst główny                   |
-| `muted-foreground`   | `oklch(0.74 0.012 155)` | tekst pomocniczy               |
-| `input`              | `oklch(0.56 0.012 155)` | obramowanie pól                |
-| `primary`            | `oklch(0.76 0.18 150)`  | zieleń: akcja i wyróżnienie    |
-| `primary-foreground` | `oklch(0.2 0.03 155)`   | tekst na zieleni               |
-| `destructive`        | `oklch(0.72 0.17 22)`   | błędy i usuwanie               |
+## Kolory
+
+Jeden ciemny, grafitowy motyw, bez wersji jasnej. Obowiązują wartości z `src/styles/global.css`; tabela opisuje role.
+
+| Rola                     | Wartość                  | Użycie                         |
+| ------------------------ | ------------------------ | ------------------------------ |
+| `background`             | `oklch(0.21 0.006 155)`  | tło strony                     |
+| `card`                   | `oklch(0.26 0.008 155)`  | karty i formularze             |
+| `muted`                  | `oklch(0.31 0.009 155)`  | wiersz lub karta po najechaniu |
+| `foreground`             | `oklch(0.96 0.004 155)`  | tekst główny                   |
+| `muted-foreground`       | `oklch(0.74 0.012 155)`  | tekst pomocniczy               |
+| `input`                  | `oklch(0.56 0.012 155)`  | obramowanie pól                |
+| `primary`                | `oklch(0.76 0.18 150)`   | zieleń: akcja i wyróżnienie    |
+| `primary-foreground`     | `oklch(0.2 0.03 155)`    | tekst na zieleni               |
+| `destructive`            | `oklch(0.72 0.17 22)`    | błędy i usuwanie               |
+| `destructive-foreground` | jak `primary-foreground` | tekst na czerwieni             |
+| `border`                 | `oklch(0.38 0.01 155)`   | obramowanie kart i linie       |
+| `ring`                   | jak `primary`            | fokus                          |
 
 ## Czcionki
 
