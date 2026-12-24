@@ -6,10 +6,21 @@ import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import cloudflare from "@astrojs/cloudflare";
 
+// Component preview at /dev/ui. It lives outside src/pages and is added only for "astro dev", so it never reaches production.
+/** @type {import("astro").AstroIntegration} */
+const devPreview = {
+  name: "dev-preview",
+  hooks: {
+    "astro:config:setup": ({ command, injectRoute }) => {
+      if (command === "dev") injectRoute({ pattern: "/dev/ui", entrypoint: "./src/dev/ui.astro" });
+    },
+  },
+};
+
 // https://astro.build/config
 export default defineConfig({
   output: "server",
-  integrations: [react(), sitemap()],
+  integrations: [react(), sitemap(), devPreview],
   vite: {
     plugins: [tailwindcss()],
   },

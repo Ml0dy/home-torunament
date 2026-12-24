@@ -39,16 +39,16 @@ Organizacja małego turnieju wymaga dziś dwóch narzędzi: generatora terminarz
 
 ## At a glance
 
-| ID   | Change ID                   | Outcome (organizator może …)                                   | Prerequisites | PRD refs                              | Status   |
-| ---- | --------------------------- | -------------------------------------------------------------- | ------------- | ------------------------------------- | -------- |
-| S-01 | own-tournaments             | utworzyć turniej i zobaczyć listę wyłącznie własnych turniejów | —             | FR-002, FR-003, FR-004                | done     |
-| S-02 | tournament-participants     | ułożyć skład turnieju przed startem                            | S-01          | US-01, FR-002, FR-007                 | ready    |
-| S-03 | start-tournament-schedule   | rozpocząć turniej i przeglądać kompletny terminarz             | S-02          | US-01, FR-002, FR-008, FR-009         | proposed |
-| S-04 | first-result-live-standings | zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę      | S-03          | US-01, FR-002, FR-010, FR-013, FR-014 | proposed |
-| S-05 | correct-and-clear-results   | poprawić lub wyczyścić wynik i nadal widzieć poprawną tabelę   | S-04          | US-01, FR-002, FR-011, FR-012, FR-013 | proposed |
-| S-06 | delete-tournament           | usunąć własny turniej z potwierdzeniem zależnym od jego stanu  | S-03          | FR-002, FR-006                        | proposed |
-| S-07 | instant-signup              | założyć konto i od razu pracować jako zalogowany               | —             | FR-001                                | ready    |
-| S-08 | gray-green-theme            | korzystać z panelu w szaro-zielonym, sportowym wyglądzie       | S-01          | — (decyzja użytkownika)               | planning |
+| ID   | Change ID                   | Outcome (organizator może …)                                   | Prerequisites | PRD refs                              | Status      |
+| ---- | --------------------------- | -------------------------------------------------------------- | ------------- | ------------------------------------- | ----------- |
+| S-01 | own-tournaments             | utworzyć turniej i zobaczyć listę wyłącznie własnych turniejów | —             | FR-002, FR-003, FR-004                | done        |
+| S-02 | tournament-participants     | ułożyć skład turnieju przed startem                            | S-01          | US-01, FR-002, FR-007                 | ready       |
+| S-03 | start-tournament-schedule   | rozpocząć turniej i przeglądać kompletny terminarz             | S-02          | US-01, FR-002, FR-008, FR-009         | proposed    |
+| S-04 | first-result-live-standings | zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę      | S-03          | US-01, FR-002, FR-010, FR-013, FR-014 | proposed    |
+| S-05 | correct-and-clear-results   | poprawić lub wyczyścić wynik i nadal widzieć poprawną tabelę   | S-04          | US-01, FR-002, FR-011, FR-012, FR-013 | proposed    |
+| S-06 | delete-tournament           | usunąć własny turniej z potwierdzeniem zależnym od jego stanu  | S-03          | FR-002, FR-006                        | proposed    |
+| S-07 | instant-signup              | założyć konto i od razu pracować jako zalogowany               | —             | FR-001                                | ready       |
+| S-08 | gray-green-theme            | korzystać z panelu w szaro-zielonym, sportowym wyglądzie       | S-01          | — (decyzja użytkownika)               | in-progress |
 
 ## Streams
 
@@ -173,7 +173,7 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Przebudowa wszystkich ekranów naraz zabrałaby czas głównej ścieżce. Wycinek obejmuje kolory, czcionki, wspólne komponenty, górny pasek i panel. Stronę turnieju zmienia S-02, ekrany logowania S-07.
-- **Status:** planning
+- **Status:** in-progress
 
 ## Backlog Handoff
 

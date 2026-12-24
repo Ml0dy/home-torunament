@@ -1,0 +1,76 @@
+---
+import Card from "@/components/ui/Card.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import Layout from "@/layouts/Layout.astro";
+
+const variants = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
+const sample = "Zażółć gęślą jaźń: ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż 0123456789";
+---
+
+<Layout title="Podgląd komponentów">
+  <main class="mx-auto max-w-2xl space-y-10 p-4 sm:p-8">
+    <h1 class="text-3xl font-bold">Podgląd komponentów</h1>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Czcionki</h2>
+      <p class="font-heading text-2xl font-semibold">{sample}</p>
+      <p class="font-heading text-2xl font-bold">{sample}</p>
+      <p>{sample}</p>
+      <p class="font-medium">{sample}</p>
+      <p class="text-muted-foreground text-sm">Tekst pomocniczy: {sample}</p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Przyciski</h2>
+      <div class="flex flex-wrap gap-3">
+        {variants.map((variant) => (
+          <button type="button" class:list={buttonVariants({ variant })}>
+            {variant}
+          </button>
+        ))}
+      </div>
+      <h3 class="text-muted-foreground font-semibold">Wyłączone</h3>
+      <div class="flex flex-wrap gap-3">
+        {variants.map((variant) => (
+          <button type="button" class:list={buttonVariants({ variant })} disabled>
+            {variant}
+          </button>
+        ))}
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Pola</h2>
+      <div>
+        <label for="field-default" class="mb-1 block text-sm">
+          Zwykłe
+        </label>
+        <Input id="field-default" placeholder="np. Piątkowy ping-pong" />
+      </div>
+      <div>
+        <label for="field-error" class="mb-1 block text-sm">
+          Z błędem
+        </label>
+        <Input id="field-error" aria-invalid="true" aria-describedby="field-error-text" />
+        <p id="field-error-text" class="text-destructive mt-2 text-sm">
+          Podaj nazwę turnieju.
+        </p>
+      </div>
+      <div>
+        <label for="field-disabled" class="mb-1 block text-sm">
+          Wyłączone
+        </label>
+        <Input id="field-disabled" defaultValue="Mikołajki" disabled />
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Karta</h2>
+      <Card class="p-4 sm:p-6">
+        <p>Tekst na karcie</p>
+        <p class="text-muted-foreground text-sm">Tekst pomocniczy na karcie</p>
+      </Card>
+    </section>
+  </main>
+</Layout>

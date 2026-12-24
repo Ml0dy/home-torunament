@@ -360,15 +360,15 @@ Brak zmian w bazie. Wycofanie polega na cofnięciu merge'a. S-08 trafia na `mast
 
 #### Automated
 
-- [ ] 1.1 `npm run lint` i `npx astro check` przechodzą
-- [ ] 1.2 `npm run build` przechodzi
-- [ ] 1.3 `/dev/ui` zwraca 200 przy `npm run dev` i 404 przy `npm run preview`
-- [ ] 1.4 Test smoke przechodzi na lokalnym serwerze
+- [x] 1.1 `npm run lint` i `npx astro check` przechodzą
+- [x] 1.2 `npm run build` przechodzi
+- [x] 1.3 `/dev/ui` zwraca 200 przy `npm run dev` i 404 przy `npm run preview`
+- [x] 1.4 Test smoke przechodzi na lokalnym serwerze
 
 #### Manual
 
-- [ ] 1.5 Na `/dev/ui` znaki „ąćęłńóśźż” wyglądają jednolicie w obu czcionkach
-- [ ] 1.6 Logowanie działa, a jego przycisk wygląda poprawnie mimo większej wysokości
+- [x] 1.5 Na `/dev/ui` znaki „ąćęłńóśźż” wyglądają jednolicie w obu czcionkach
+- [x] 1.6 Logowanie działa, a jego przycisk wygląda poprawnie mimo większej wysokości
 
 ### Phase 2: Kolory i kształt
 
