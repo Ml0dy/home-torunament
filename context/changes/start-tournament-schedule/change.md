@@ -1,7 +1,7 @@
 ---
 change_id: start-tournament-schedule
 title: Start tournament schedule
-status: implementing
+status: implemented
 created: 2026-12-24
 updated: 2026-12-24
 archived_at: null

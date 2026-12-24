@@ -251,13 +251,13 @@ Migracja tylko dodaje kolumnę, tabelę, funkcje i wyzwalacz, więc obecna wersj
 
 #### Automated
 
-- [x] 3.1 Lint, typy, build i test terminarza przechodzą
-- [x] 3.2 Test izolacji i rozszerzony smoke test przechodzą
-- [x] 3.3 W zmienionych widokach nie ma klas palety ani wartości hex
+- [x] 3.1 Lint, typy, build i test terminarza przechodzą — 5c888ac
+- [x] 3.2 Test izolacji i rozszerzony smoke test przechodzą — 5c888ac
+- [x] 3.3 W zmienionych widokach nie ma klas palety ani wartości hex — 5c888ac
 
 #### Manual
 
-- [x] 3.4 Na telefonie da się rozpocząć turniej z 5 osobami i przejrzeć cały terminarz bez poziomego przewijania, także z imieniem o długości 30 znaków
-- [x] 3.5 Pytanie przed startem jest zrozumiałe, a „Anuluj” zostawia skład bez zmian
-- [x] 3.6 Terminarz jest taki sam po odświeżeniu, po „Wstecz” i po zalogowaniu na innym urządzeniu
-- [x] 3.7 Etykieta „W trakcie” na liście i wygląd terminarza pasują do reszty aplikacji
+- [x] 3.4 Na telefonie da się rozpocząć turniej z 5 osobami i przejrzeć cały terminarz bez poziomego przewijania, także z imieniem o długości 30 znaków — 5c888ac
+- [x] 3.5 Pytanie przed startem jest zrozumiałe, a „Anuluj” zostawia skład bez zmian — 5c888ac
+- [x] 3.6 Terminarz jest taki sam po odświeżeniu, po „Wstecz” i po zalogowaniu na innym urządzeniu — 5c888ac
+- [x] 3.7 Etykieta „W trakcie” na liście i wygląd terminarza pasują do reszty aplikacji — 5c888ac
