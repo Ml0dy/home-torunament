@@ -1,13 +1,10 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { z } from "astro/zod";
+import { PARTICIPANT_NAME_MAX_LENGTH, PARTICIPANTS_MAX } from "@/lib/participant-rules";
 import type { Participant } from "@/types";
 
 // As in tournaments.ts, queries never filter by owner: row level security isolates accounts.
 // The database also enforces the limit and unique names; this module turns its errors into messages.
-
-export const PARTICIPANT_NAME_MAX_LENGTH = 30;
-export const PARTICIPANTS_MIN = 3;
-export const PARTICIPANTS_MAX = 16;
 
 const PARTICIPANT_COLUMNS = "id, name";
 

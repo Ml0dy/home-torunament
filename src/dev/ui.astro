@@ -1,6 +1,7 @@
 ---
 import Banner from "@/components/Banner.astro";
 import CreateTournamentForm from "@/components/tournaments/CreateTournamentForm.astro";
+import ParticipantsEditor from "@/components/tournaments/ParticipantsEditor";
 import TournamentList from "@/components/tournaments/TournamentList.astro";
 import Card from "@/components/ui/Card.astro";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,6 +10,8 @@ import Layout from "@/layouts/Layout.astro";
 
 const variants = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
 const sample = "Zażółć gęślą jaźń: ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż 0123456789";
+const participants = ["Tomek", "Żaneta", "Aleksandra Wiśniewska-Żółć"].map((name, i) => ({ id: String(i), name }));
+const fullRoster = Array.from({ length: 16 }, (_, i) => ({ id: String(i), name: `Gracz ${i + 1}` }));
 const tournaments = [
   { id: "1", name: "Piątkowy ping-pong", createdAt: "2026-12-18T18:30:00Z" },
   { id: "2", name: "Mikołajki u Żanety", createdAt: "2026-12-06T17:00:00Z" },
@@ -104,6 +107,25 @@ const tournaments = [
       <TournamentList tournaments={[]} />
       <h3 class="text-muted-foreground font-semibold">Błąd wczytywania</h3>
       <TournamentList tournaments={null} />
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Skład turnieju</h2>
+      <p class="text-muted-foreground text-sm">
+        Sam wygląd, przyciski tu nie działają. Edycję i błędy sprawdź na stronie turnieju.
+      </p>
+      <h3 class="text-muted-foreground font-semibold">Zwykły</h3>
+      <Card>
+        <ParticipantsEditor tournamentId="preview" initialParticipants={participants} />
+      </Card>
+      <h3 class="text-muted-foreground font-semibold">Pusty</h3>
+      <Card>
+        <ParticipantsEditor tournamentId="preview" initialParticipants={[]} />
+      </Card>
+      <h3 class="text-muted-foreground font-semibold">Pełny</h3>
+      <Card>
+        <ParticipantsEditor tournamentId="preview" initialParticipants={fullRoster} />
+      </Card>
     </section>
 
     <section class="space-y-3">

@@ -52,6 +52,7 @@ function createSession() {
 const request = createSession();
 const otherAccount = createSession();
 const anonymous = createSession();
+const otherDevice = createSession();
 
 const post = (session, path, form) => session(path, { method: "POST", form });
 const NOT_FOUND = "Nie znaleziono turnieju";
@@ -242,6 +243,17 @@ const steps = [
   ["anonymous user cannot delete a participant", () => remove(anonymous), { status: 401 }],
   ["owner deletes the participant", () => remove(request), { status: 204 }],
   ["deleted participant is gone", () => remove(request), notFound],
+  [
+    "owner signs in on another device",
+    () => post(otherDevice, "/api/auth/signin", { email, password }),
+    { status: 302, location: "/dashboard" },
+  ],
+  ["roster is there after signing in again", () => otherDevice(tournamentPath), { status: 200, includes: "Gracz 16" }],
+  [
+    "second account still gets the same 404, without the roster",
+    () => otherAccount(tournamentPath),
+    { status: 404, body: () => foreignBody },
+  ],
   ["signout clears session", () => post(request, "/api/auth/signout"), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
 ];
