@@ -88,7 +88,7 @@ const hardcodedStylesMessage =
 const designConfig = defineConfig({
   files: ["src/**/*.{astro,tsx}"],
   // Views still in the old style. S-07 removes the entries when it restyles them; do not add new ones.
-  ignores: ["src/components/Welcome.astro", "src/components/auth/**", "src/pages/auth/**"],
+  ignores: ["src/components/auth/**", "src/pages/auth/**"],
   rules: {
     "no-restricted-syntax": [
       "error",
