@@ -232,20 +232,20 @@ Migracja tylko dodaje kolumnę, tabelę, funkcje i wyzwalacz, więc obecna wersj
 
 #### Automated
 
-- [x] 1.1 Test terminarza przechodzi dla każdego n od 3 do 16: `npm run test:schedule`
-- [x] 1.2 Test terminarza wykrywa celowo zepsuty generator, po czym kod jest przywrócony
-- [x] 1.3 Lint, typy i build przechodzą
+- [x] 1.1 Test terminarza przechodzi dla każdego n od 3 do 16: `npm run test:schedule` — 5000d39
+- [x] 1.2 Test terminarza wykrywa celowo zepsuty generator, po czym kod jest przywrócony — 5000d39
+- [x] 1.3 Lint, typy i build przechodzą — 5000d39
 
 ### Phase 2: Baza i izolacja kont
 
 #### Automated
 
-- [ ] 2.1 Migracja nakłada się na lokalną bazę: `npx supabase migration up`
-- [ ] 2.2 Kontrola historii migracji przechodzi: `npm run check:migrations -- origin/master`
-- [ ] 2.3 Test izolacji przechodzi: `npm run test:rls`
-- [ ] 2.4 Test izolacji wykrywa celowo osłabione polityki, sprawdzenie właściciela i blokadę składu, po czym reguły są przywrócone
-- [ ] 2.5 W lokalnej bazie da się usunąć konto z rozpoczętym turniejem, a razem z nim znikają uczestnicy i mecze
-- [ ] 2.6 Lint, typy, build, test terminarza i dotychczasowy smoke test przechodzą
+- [x] 2.1 Migracja nakłada się na lokalną bazę: `npx supabase migration up`
+- [x] 2.2 Kontrola historii migracji przechodzi: `npm run check:migrations -- origin/master`
+- [x] 2.3 Test izolacji przechodzi: `npm run test:rls`
+- [x] 2.4 Test izolacji wykrywa celowo osłabione polityki, sprawdzenie właściciela i blokadę składu, po czym reguły są przywrócone
+- [x] 2.5 W lokalnej bazie da się usunąć konto z rozpoczętym turniejem, a razem z nim znikają uczestnicy i mecze
+- [x] 2.6 Lint, typy, build, test terminarza i dotychczasowy smoke test przechodzą
 
 ### Phase 3: API i ekran
 

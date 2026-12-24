@@ -1,5 +1,7 @@
 // RLS test: proves account isolation in the database itself, bypassing the app. Local Supabase only.
-// Zero dependencies on purpose. SUPABASE_URL and SUPABASE_KEY come from `npx supabase status -o env` (API_URL, ANON_KEY).
+// Zero dependencies on purpose; Node runs the TypeScript file directly. SUPABASE_URL and SUPABASE_KEY come from `npx supabase status -o env` (API_URL, ANON_KEY).
+
+import { drawSchedule } from "../src/lib/services/schedule.ts";
 
 const { SUPABASE_URL, SUPABASE_KEY } = process.env;
 if (!SUPABASE_URL || !SUPABASE_KEY) {
@@ -237,6 +239,241 @@ check("A deletes a participant", removed.data?.length === 1, removed);
 
 const refill = await add(a.token, full.id, "Rezerwowy");
 check("a freed place can be taken again", refill.status === 201, refill);
+
+// --- Start and matches ---
+
+const MATCHES = "/rest/v1/matches";
+const isAppError = ({ data }, message) => data?.code === "P0001" && data.message === message;
+const rpcStart = (token, tournamentId, matches) =>
+  request("/rest/v1/rpc/start_tournament", {
+    method: "POST",
+    token,
+    body: { p_tournament_id: tournamentId, p_matches: matches },
+  });
+const toMatches = (rounds) =>
+  rounds.flatMap((round, i) => round.map(([first, second], j) => ({ round: i + 1, position: j + 1, first, second })));
+const draw = (roster) => toMatches(drawSchedule(roster.map(({ id }) => id)));
+const readMatches = (token, tournamentId) =>
+  request(`${MATCHES}?tournament_id=eq.${tournamentId}&order=round,position`, { token });
+const isStarted = async (tournamentId) =>
+  (await request(`${TABLE}?id=eq.${tournamentId}`, { token: a.token })).data[0].started_at !== null;
+
+/** A's new tournament with the given number of participants. */
+async function prepare(size) {
+  const { id } = (await create(a.token, { name: `Start ${size}` })).data[0];
+  const names = Array.from({ length: size }, (_, i) => ({ tournament_id: id, name: `Gracz ${i + 1}` }));
+  return { id, roster: (await addMany(names)).data };
+}
+
+const five = await prepare(5);
+const fivePath = `${TABLE}?id=eq.${five.id}`;
+const schedule = draw(five.roster);
+
+const foreignStart = await rpcStart(b.token, five.id, schedule);
+check("B cannot start A's tournament", isAppError(foreignStart, "tournament_not_found"), foreignStart);
+const missingStart = await rpcStart(b.token, crypto.randomUUID(), schedule);
+check(
+  "a missing tournament gives B the same answer",
+  missingStart.status === foreignStart.status &&
+    JSON.stringify(missingStart.data) === JSON.stringify(foreignStart.data),
+  missingStart,
+);
+const anonStart = await rpcStart(undefined, five.id, schedule);
+check("anonymous user cannot start a tournament", anonStart.data?.code === PERMISSION_DENIED, anonStart);
+
+const [m1, m2, m3] = schedule;
+const directMatch = {
+  tournament_id: five.id,
+  round: 1,
+  position: 1,
+  first_participant_id: m1.first,
+  second_participant_id: m1.second,
+};
+const directInsert = await request(MATCHES, { method: "POST", token: a.token, body: directMatch });
+// The message shows that the grant is missing; without an insert policy RLS alone would answer with the same code.
+check(
+  "A cannot write matches directly",
+  directInsert.data?.code === PERMISSION_DENIED && directInsert.data.message.includes("permission denied"),
+  directInsert,
+);
+const directStart = await request(fivePath, {
+  method: "PATCH",
+  token: a.token,
+  body: { started_at: "2026-01-01T00:00:00Z" },
+});
+check("A cannot set the start directly", directStart.data?.code === PERMISSION_DENIED, directStart);
+
+const two = await prepare(2);
+const twoPlayers = [{ round: 1, position: 1, first: two.roster[0].id, second: two.roster[1].id }];
+const four = await prepare(4);
+const replaced = (index, change) => schedule.map((match, i) => (i === index ? { ...match, ...change } : match));
+// Everyone plays everyone once, but in too many rounds, so players pause more than once.
+const stretched = schedule.map((match, i) => ({ ...match, round: i + 1, position: 1 }));
+for (const [label, tournament, matches, message] of [
+  ["2 participants", two, twoPlayers, "participants_too_few"],
+  ["a missing match", five, schedule.slice(1), "schedule_invalid"],
+  ["a repeated pair", five, replaced(1, { first: m1.second, second: m1.first }), "schedule_invalid"],
+  // Matches 2 and 3 are in different rounds, so swapping them makes players play twice in a round.
+  [
+    "a player twice in a round",
+    five,
+    schedule.map((match, i) =>
+      i === 1
+        ? { ...m2, first: m3.first, second: m3.second }
+        : i === 2
+          ? { ...m3, first: m2.first, second: m2.second }
+          : match,
+    ),
+    "schedule_invalid",
+  ],
+  ["too many rounds", five, stretched, "schedule_invalid"],
+  ["two matches in one place", five, replaced(1, { position: 1 }), "schedule_invalid"],
+  ["a player against themselves", five, replaced(0, { second: m1.first }), "schedule_invalid"],
+  ["a round that is not a number", five, replaced(0, { round: "x" }), "schedule_invalid"],
+  ["something other than a list", five, { round: 1 }, "schedule_invalid"],
+  ["no matches", five, [], "roster_changed"],
+  ["a missing player", five, draw(five.roster.slice(1)), "roster_changed"],
+  ["a player of another tournament", five, draw([...five.roster.slice(1), four.roster[0]]), "roster_changed"],
+]) {
+  const rejected = await rpcStart(a.token, tournament.id, matches);
+  check(`start with ${label} is rejected`, isAppError(rejected, message), rejected);
+}
+const nothingSaved = await readMatches(a.token, five.id);
+check(
+  "rejected starts leave no matches and no start",
+  nothingSaved.data?.length === 0 && !(await isStarted(five.id)),
+  nothingSaved,
+);
+
+const started = await rpcStart(a.token, five.id, schedule);
+check("A starts own tournament", started.status === 204 && (await isStarted(five.id)), started);
+const saved = await readMatches(a.token, five.id);
+check(
+  "A reads the schedule exactly as drawn",
+  JSON.stringify(
+    saved.data?.map((match) => ({
+      round: match.round,
+      position: match.position,
+      first: match.first_participant_id,
+      second: match.second_participant_id,
+    })),
+  ) === JSON.stringify(schedule),
+  saved,
+);
+for (const size of [3, 4, LIMIT]) {
+  const tournament = size === 4 ? four : await prepare(size);
+  const result = await rpcStart(a.token, tournament.id, draw(tournament.roster));
+  check(`a tournament with ${size} participants starts`, result.status === 204, result);
+}
+
+const redraw = await rpcStart(a.token, five.id, draw(five.roster));
+check("a started tournament cannot be started again", isAppError(redraw, "tournament_already_started"), redraw);
+
+const foreignMatches = await request(MATCHES, { token: b.token });
+check("B sees no matches", foreignMatches.status === 200 && foreignMatches.data.length === 0, foreignMatches);
+const anonMatches = await request(MATCHES);
+check("anonymous user cannot read matches", anonMatches.data?.code === PERMISSION_DENIED, anonMatches);
+for (const [label, options] of [
+  ["change", { method: "PATCH", body: { round: 9 } }],
+  ["delete", { method: "DELETE" }],
+]) {
+  const denied = await request(`${MATCHES}?tournament_id=eq.${five.id}`, { token: a.token, ...options });
+  check(`A cannot ${label} matches`, denied.data?.code === PERMISSION_DENIED, denied);
+}
+
+const firstPlayer = `${PARTICIPANTS}?id=eq.${five.roster[0].id}`;
+for (const [label, run] of [
+  ["add", () => add(a.token, five.id, "Spóźniony")],
+  ["rename", () => request(firstPlayer, { method: "PATCH", token: a.token, body: { name: "Inny" } })],
+  ["delete", () => request(firstPlayer, { method: "DELETE", token: a.token })],
+]) {
+  const refused = await run();
+  check(`after the start A cannot ${label} a participant`, isAppError(refused, "tournament_already_started"), refused);
+}
+const frozenForeignAdd = await add(b.token, five.id, "Podrzucony", "return=minimal");
+check(
+  "B still learns nothing about A's started tournament",
+  frozenForeignAdd.data?.code === PERMISSION_DENIED,
+  frozenForeignAdd,
+);
+const stillOpen = await add(a.token, second.id, "Nowy");
+check("a tournament that has not started stays open", stillOpen.status === 201, stillOpen);
+
+const doubleStarts = await Promise.all(
+  Array.from({ length: 5 }, async () => {
+    const { id, roster: players } = await prepare(LIMIT);
+    const results = await Promise.all([1, 2, 3].map(() => rpcStart(a.token, id, draw(players))));
+    return {
+      wins: results.filter(({ status }) => status === 204).length,
+      refusals: results.filter((result) => isAppError(result, "tournament_already_started")).length,
+      matches: (await readMatches(a.token, id)).data.length,
+    };
+  }),
+);
+check(
+  "of simultaneous starts exactly one succeeds",
+  doubleStarts.every(({ wins, refusals, matches }) => wins === 1 && refusals === 2 && matches === 120),
+  { status: "results", data: doubleStarts },
+);
+
+// Whoever comes first, a started tournament must have matches for exactly its final roster.
+const changes = {
+  add: ({ id }) => addMany(Array.from({ length: 9 }, (_, i) => ({ tournament_id: id, name: `Spóźniony ${i}` }))),
+  delete: ({ roster: players }) =>
+    request(`${PARTICIPANTS}?id=eq.${players[3].id}`, { method: "DELETE", token: a.token }),
+};
+for (const [label, change] of Object.entries(changes)) {
+  const outcomes = await Promise.all(
+    Array.from({ length: 12 }, async (_, i) => {
+      const tournament = await prepare(7);
+      const start = () => rpcStart(a.token, tournament.id, draw(tournament.roster));
+      const [startResult, changeResult] =
+        i % 2
+          ? await Promise.all([start(), change(tournament)])
+          : (await Promise.all([change(tournament), start()])).reverse();
+      const matches = (await readMatches(a.token, tournament.id)).data;
+      const players = new Set(matches.flatMap((match) => [match.first_participant_id, match.second_participant_id]));
+      const final = (await roster(a.token, tournament.id)).data;
+      const startWon =
+        startResult.status === 204 &&
+        isAppError(changeResult, "tournament_already_started") &&
+        matches.length === 21 &&
+        final.length === 7 &&
+        final.every(({ id }) => players.has(id));
+      const changeWon =
+        isAppError(startResult, "roster_changed") &&
+        changeResult.status < 300 &&
+        matches.length === 0 &&
+        final.length !== 7;
+      return { ok: startWon || changeWon, startResult, changeResult, matches: matches.length, roster: final.length };
+    }),
+  );
+  check(
+    `a start and a simultaneous ${label} never leave a schedule for another roster`,
+    outcomes.every(({ ok }) => ok),
+    { status: "failed", data: outcomes.filter(({ ok }) => !ok).slice(0, 2) },
+  );
+}
+
+// The batch above is refused as a whole, so only single additions show whether each of them waits for the start.
+// 15 participants, because saving 105 matches keeps the start open long enough for the additions to overlap with it.
+const lateAdditions = await Promise.all(
+  Array.from({ length: 6 }, async () => {
+    const { id, roster: players } = await prepare(LIMIT - 1);
+    const matches = draw(players);
+    const additions = Array.from({ length: 6 }, async (_, i) => {
+      await new Promise((resolve) => setTimeout(resolve, i * 3));
+      return add(a.token, id, `Spóźniony ${i}`);
+    });
+    await Promise.all([rpcStart(a.token, id, matches), ...additions]);
+    return { started: await isStarted(id), size: (await roster(a.token, id)).data.length };
+  }),
+);
+check(
+  "nobody joins a tournament while it starts",
+  lateAdditions.every(({ started: hasStarted, size }) => size === (hasStarted ? LIMIT - 1 : LIMIT)),
+  { status: "outcomes", data: lateAdditions },
+);
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll RLS checks passed");
 process.exit(failed ? 1 : 0);

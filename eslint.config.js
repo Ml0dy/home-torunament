@@ -106,7 +106,15 @@ const scriptsConfig = defineConfig({
   files: ["scripts/**/*.mjs"],
   extends: [tseslint.configs.disableTypeChecked],
   languageOptions: {
-    globals: { console: true, process: true, fetch: true, URL: true, URLSearchParams: true, crypto: true },
+    globals: {
+      console: true,
+      process: true,
+      fetch: true,
+      URL: true,
+      URLSearchParams: true,
+      crypto: true,
+      setTimeout: true,
+    },
   },
   rules: { "no-console": "off" },
 });
