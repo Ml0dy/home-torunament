@@ -15,6 +15,7 @@ home-tournament: a round-robin tournament web app for organizers. Astro 7 SSR on
 - `npm run dev`: dev server on http://localhost:4321 (workerd). It detaches immediately; manage it with `npx astro dev status | logs | stop`.
 - `npm run lint` / `npx astro check`: type-checked ESLint and type check. Run `npx astro sync` first after changing the env schema.
 - `npm run build` / `npm run preview`: production build and its preview.
+- `npm run test:schedule`: schedule rules for every number of players from 3 to 16 (`node --test`, no database or server).
 - `npm run test:rls`: account isolation test, straight against the local database (needs `SUPABASE_URL` and `SUPABASE_KEY` of the local Supabase in the environment; see README). Extend it for every new table.
 - `npm run check:migrations -- origin/master`: checks that committed migrations from `master` are unchanged and new ones have later timestamps. Never edit, rename or delete a migration that is on `master`, also in a revert. Only a migration that failed in production and was never applied may be edited; see README, "Deployment".
 - `npm run smoke`: auth and tournament smoke test against a running server (`BASE_URL`, default `http://localhost:4321`).
@@ -22,7 +23,7 @@ home-tournament: a round-robin tournament web app for organizers. Astro 7 SSR on
 
 ## Testing
 
-No unit-test runner is configured; the automated tests are `scripts/rls.mjs` (database) and `scripts/smoke.mjs` (running app). Keep domain logic (schedule generation, standings with the PRD tie-break order) as pure functions in `src/lib/services/`, testable without Astro or Supabase.
+The automated tests are `scripts/schedule.test.mjs` (pure logic), `scripts/rls.mjs` (database) and `scripts/smoke.mjs` (running app). Keep domain logic (schedule generation, standings with the PRD tie-break order) as pure functions in `src/lib/services/`, testable without Astro or Supabase, and test it with Node's built-in runner (`node --test`), which loads the TypeScript file directly. Such a file may import only types through `@/`.
 
 ## Configuration
 
@@ -55,7 +56,7 @@ Paths below that do not exist yet are target locations; create them on first use
 - Two sessions work in parallel in separate worktrees. Before any branch, commit, sync, PR or merge follow `context/foundation/git-workflow.md`: stay in your own folder, branch and files, sync with `git merge origin/master` (never rebase or force-push), and merge only when the user explicitly says so.
 - Commit messages are in Polish: `<type>(<change-id>): <what changes>`.
 - Pre-commit hooks run `eslint --fix` and `prettier --write` on staged files.
-- CI (@.github/workflows/ci.yml, push/PR to `master`) runs sync, lint, `astro check`, build, the RLS test and the smoke test; run them locally before a PR. A push to `master` also applies new migrations to the production database before deploying, so keep migrations additive.
+- CI (@.github/workflows/ci.yml, push/PR to `master`) runs sync, lint, `astro check`, the schedule test, build, the RLS test and the smoke test; run them locally before a PR. A push to `master` also applies new migrations to the production database before deploying, so keep migrations additive.
 
 <!-- BEGIN @przeprogramowani/10x-cli -->
 
