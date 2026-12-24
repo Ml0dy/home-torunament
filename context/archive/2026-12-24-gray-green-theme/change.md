@@ -1,10 +1,10 @@
 ---
 change_id: gray-green-theme
 title: Szaro-zielony wygląd panelu i wspólne komponenty
-status: impl_reviewed
+status: archived
 created: 2026-12-24
 updated: 2026-12-24
-archived_at: null
+archived_at: 2026-12-24T09:33:50Z
 ---
 
 ## Notes
