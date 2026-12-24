@@ -1,10 +1,10 @@
 ---
 change_id: tournament-participants
 title: Tournament participants
-status: impl_reviewed
+status: archived
 created: 2026-12-24
 updated: 2026-12-24
-archived_at: null
+archived_at: 2026-12-24T10:44:05Z
 ---
 
 ## Notes
