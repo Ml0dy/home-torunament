@@ -1,19 +1,31 @@
 import type { APIRoute } from "astro";
+import type { AuthErrorCode } from "@/lib/auth-rules";
+import { parseSignIn, toAuthErrorCode } from "@/lib/services/auth";
 import { createClient } from "@/lib/supabase";
 
+export const prerender = false;
+
 export const POST: APIRoute = async (context) => {
-  const form = await context.request.formData();
-  const email = form.get("email") as string;
-  const password = form.get("password") as string;
+  const backToForm = (error: AuthErrorCode) => context.redirect(`/auth/signin?error=${error}`);
+
+  const form = await context.request.formData().catch(() => null);
+  if (!form) {
+    return backToForm("failed");
+  }
+
+  const credentials = parseSignIn(form);
+  if ("error" in credentials) {
+    return backToForm(credentials.error);
+  }
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
-    return context.redirect(`/auth/signin?error=${encodeURIComponent("Supabase is not configured")}`);
+    return backToForm("not-configured");
   }
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
 
+  const { error } = await supabase.auth.signInWithPassword(credentials);
   if (error) {
-    return context.redirect(`/auth/signin?error=${encodeURIComponent(error.message)}`);
+    return backToForm(toAuthErrorCode("sign-in", error));
   }
 
   return context.redirect("/dashboard");

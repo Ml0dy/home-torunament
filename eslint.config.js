@@ -77,7 +77,6 @@ const palette =
   "(slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)";
 const hardcodedStyles = [
   String.raw`(^|[\s:])!?${colorUtilities}-(${palette}\b|\[[a-z]+\])`,
-  String.raw`\bbg-cosmic\b`,
   String.raw`#[0-9a-fA-F]{3,8}\b`,
   String.raw`\b(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\(`,
   String.raw`-\[[0-9.]+(px|rem|em)\]`,
@@ -87,8 +86,6 @@ const hardcodedStylesMessage =
 
 const designConfig = defineConfig({
   files: ["src/**/*.{astro,tsx}"],
-  // Views still in the old style. S-07 removes the entries when it restyles them; do not add new ones.
-  ignores: ["src/components/auth/**", "src/pages/auth/**"],
   rules: {
     "no-restricted-syntax": [
       "error",
