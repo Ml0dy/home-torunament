@@ -15,6 +15,7 @@ export const AUTH_ERROR_MESSAGES = {
   "invalid-credentials": "Nieprawidłowy e-mail lub hasło.",
   "too-many-attempts": "Zbyt wiele prób. Odczekaj kilka minut i spróbuj ponownie.",
   "signed-up-not-in": "Konto zostało założone. Zaloguj się, aby kontynuować.",
+  "email-not-confirmed": "To konto czeka na potwierdzenie adresu e-mail.",
   "not-configured": "Logowanie jest teraz niedostępne.",
   failed: "Coś poszło nie tak. Spróbuj ponownie.",
 };
@@ -26,6 +27,10 @@ export function toKnownAuthError(code: string | null): AuthErrorCode | null {
   return code !== null && Object.hasOwn(AUTH_ERROR_MESSAGES, code) ? (code as AuthErrorCode) : null;
 }
 
+export function isPasswordTooLong(password: string) {
+  return new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES;
+}
+
 export type AuthMode = "signin" | "signup";
 
 /** Quick check before sending; the server repeats it with stricter rules. */
@@ -33,6 +38,8 @@ export function findCredentialsError(mode: AuthMode, email: string, password: st
   if (!email.trim()) return "email-empty";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "email-invalid";
   if (!password) return "password-empty";
+  // Only for new passwords: these rules must never lock out an existing account.
   if (mode === "signup" && password.length < PASSWORD_MIN_LENGTH) return "password-too-short";
+  if (mode === "signup" && isPasswordTooLong(password)) return "password-too-long";
   return null;
 }

@@ -79,11 +79,15 @@ export default function AuthForm({ mode, errorCode, preview }: Props) {
     const submitted = takeRemembered(SUBMITTED_EMAIL);
     const carried = takeRemembered(CARRIED_EMAIL);
     const email = errorCode ? submitted : carried;
-    if (emailField.current && email) emailField.current.value = email;
+    // On a slow phone the user may already be correcting the form; leave the text and the cursor alone.
+    const field = emailField.current;
+    if (field && email && !field.value && field !== document.activeElement) field.value = email;
     if (!errorCode && !email) return;
 
-    const needsEmail = !emailField.current?.value || fieldOf(errorCode) === "email";
-    (needsEmail ? emailField : passwordField).current?.focus();
+    if (!field?.form?.contains(document.activeElement)) {
+      const needsEmail = !field?.value || fieldOf(errorCode) === "email";
+      (needsEmail ? emailField : passwordField).current?.focus();
+    }
     // Otherwise "back" would show the old error again.
     window.history.replaceState(window.history.state, "", window.location.pathname);
   }, [errorCode, preview]);
@@ -141,7 +145,7 @@ export default function AuthForm({ mode, errorCode, preview }: Props) {
           autoComplete="email"
           placeholder="np. jan@example.com"
           aria-invalid={errorField === "email" ? "true" : undefined}
-          aria-describedby={errorField === "email" ? errorId : undefined}
+          aria-describedby={errorField === "email" || errorField === "form" ? errorId : undefined}
           onChange={clearError}
         />
         {errorField === "email" && message}

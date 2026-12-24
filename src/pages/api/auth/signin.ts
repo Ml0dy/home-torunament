@@ -8,7 +8,12 @@ export const prerender = false;
 export const POST: APIRoute = async (context) => {
   const backToForm = (error: AuthErrorCode) => context.redirect(`/auth/signin?error=${error}`);
 
-  const credentials = parseSignIn(await context.request.formData());
+  const form = await context.request.formData().catch(() => null);
+  if (!form) {
+    return backToForm("failed");
+  }
+
+  const credentials = parseSignIn(form);
   if ("error" in credentials) {
     return backToForm(credentials.error);
   }

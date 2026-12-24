@@ -1,6 +1,6 @@
 import type { AuthError } from "@supabase/supabase-js";
 import { z } from "astro/zod";
-import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, type AuthErrorCode } from "@/lib/auth-rules";
+import { isPasswordTooLong, PASSWORD_MIN_LENGTH, type AuthErrorCode } from "@/lib/auth-rules";
 
 // Each message is an error code; the form shows only the first problem.
 const emailSchema = z
@@ -21,7 +21,7 @@ const signUpSchema = z.object({
     .string("password-empty")
     .min(1, { error: "password-empty", abort: true })
     .min(PASSWORD_MIN_LENGTH, "password-too-short")
-    .refine((value) => new TextEncoder().encode(value).length <= PASSWORD_MAX_BYTES, "password-too-long"),
+    .refine((value) => !isPasswordTooLong(value), "password-too-long"),
 });
 
 type Credentials = z.infer<typeof signInSchema>;
@@ -50,6 +50,9 @@ export function toAuthErrorCode(action: string, error: AuthError): AuthErrorCode
     case "validation_failed":
     case "email_address_invalid":
       return "email-invalid";
+    // Only when "Confirm email" is turned on in Supabase.
+    case "email_not_confirmed":
+      return "email-not-confirmed";
     case "weak_password":
       return "password-weak";
     case "over_request_rate_limit":

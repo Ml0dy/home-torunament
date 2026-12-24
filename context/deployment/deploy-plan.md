@@ -69,7 +69,7 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 - **History:** every change goes branch, commits, PR, green CI, merge commit. No direct pushes to `master`, even when working solo.
 - **Migrations (2026-12-23):** CI applies them on merge to `master`, before the deploy. They are additive only, because `wrangler rollback` does not undo them.
 - **Two PRs:** Phase 1 is merged before the first deploy; Phase 5 adds the deploy job in its own PR.
-- **Not included:** custom domain, staging, database schema, and the sign-up page that still sends users to "confirm your email" (an FR-001 fix for later).
+- **Not included:** custom domain, staging and database schema.
 
 ## Deployment log
 

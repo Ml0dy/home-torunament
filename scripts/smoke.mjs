@@ -107,6 +107,16 @@ const steps = [
     () => anonymous(`/auth/signin?error=${INJECTED_TEXT}`),
     { status: 200, excludes: INJECTED_TEXT },
   ],
+  [
+    "signin survives a request that is not a form",
+    () => anonymous("/api/auth/signin", { method: "POST", json: { email } }),
+    { status: 302, location: "/auth/signin?error=failed" },
+  ],
+  [
+    "signup survives a request that is not a form",
+    () => anonymous("/api/auth/signup", { method: "POST", json: { email } }),
+    { status: 302, location: "/auth/signup?error=failed" },
+  ],
   ["e-mail confirmation page is gone", () => anonymous("/auth/confirm-email"), { status: 404 }],
   // From here on the session comes from the sign-up alone, without signing in.
   ["home recognizes the signed-in user", () => request("/"), { status: 200, includes: "Wyloguj się" }],
@@ -283,6 +293,17 @@ const steps = [
   ],
   ["signout clears session", () => post(request, "/api/auth/signout"), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  [
+    "same browser: wrong password after signout",
+    () => post(request, "/api/auth/signin", { email, password: "wrong" }),
+    { status: 302, location: "/auth/signin?error=invalid-credentials" },
+  ],
+  [
+    "same browser: signing in again after signout",
+    () => post(request, "/api/auth/signin", { email, password }),
+    { status: 302, location: "/dashboard" },
+  ],
+  ["same browser: tournament is still there", () => request("/dashboard"), { status: 200, includes: tournamentName }],
 ];
 
 let failed = 0;
