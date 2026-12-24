@@ -228,13 +228,13 @@ Migracja tylko dodaje tabelę, więc obecna wersja aplikacji działa z nią bez 
 
 #### Automated
 
-- [x] 3.1 Lint, typy i build przechodzą
-- [x] 3.2 Test izolacji i rozszerzony smoke test przechodzą
-- [x] 3.3 W plikach ekranu składu nie ma klas palety ani wartości hex
+- [x] 3.1 Lint, typy i build przechodzą — 701b22a
+- [x] 3.2 Test izolacji i rozszerzony smoke test przechodzą — 701b22a
+- [x] 3.3 W plikach ekranu składu nie ma klas palety ani wartości hex — 701b22a
 
 #### Manual
 
-- [x] 3.4 Na telefonie da się dodać 5 osób jedna po drugiej bez ponownego dotykania pola i bez poziomego przewijania, także z imieniem o długości 30 znaków
-- [x] 3.5 Edycja, usunięcie i komunikat o duplikacie są zrozumiałe
-- [x] 3.6 Skład jest aktualny po odświeżeniu, po „Wstecz” i po zalogowaniu na innym urządzeniu
-- [x] 3.7 Wygląd strony zgadza się z panelem po S-08
+- [x] 3.4 Na telefonie da się dodać 5 osób jedna po drugiej bez ponownego dotykania pola i bez poziomego przewijania, także z imieniem o długości 30 znaków — 701b22a
+- [x] 3.5 Edycja, usunięcie i komunikat o duplikacie są zrozumiałe — 701b22a
+- [x] 3.6 Skład jest aktualny po odświeżeniu, po „Wstecz” i po zalogowaniu na innym urządzeniu — 701b22a
+- [x] 3.7 Wygląd strony zgadza się z panelem po S-08 — 701b22a
