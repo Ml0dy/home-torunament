@@ -12,9 +12,21 @@ export const PARTICIPANTS_MAX = 16;
 const PARTICIPANT_COLUMNS = "id, name";
 
 const idSchema = z.guid();
+// Invisible characters, e.g. pasted from a chat, would make a name look blank or like a duplicate.
+// U+200D stays, because it joins composite emoji.
+const INVISIBLE = /[\u200B\u2060\uFEFF]/g;
+// Control characters and broken Unicode; the database cannot even store some of them.
+const FORBIDDEN = /[\p{Cc}\p{Cs}]/u;
 // Two spellings of "Ż" (one character or two) must count as the same name, hence NFC.
 const bodySchema = z.object({
-  name: z.string().normalize("NFC").trim().min(1).max(PARTICIPANT_NAME_MAX_LENGTH),
+  name: z
+    .string()
+    .overwrite((name) => name.replace(INVISIBLE, ""))
+    .normalize("NFC")
+    .trim()
+    .min(1)
+    .max(PARTICIPANT_NAME_MAX_LENGTH)
+    .refine((name) => !FORBIDDEN.test(name)),
 });
 
 // One error for missing, foreign and malformed ids, so the API never reveals that someone else's tournament exists.
@@ -22,6 +34,7 @@ const ERRORS = {
   "invalid-request": { status: 400, message: "Nieprawidłowe żądanie." },
   "name-empty": { status: 400, message: "Podaj imię uczestnika." },
   "name-too-long": { status: 400, message: `Imię może mieć najwyżej ${PARTICIPANT_NAME_MAX_LENGTH} znaków.` },
+  "name-invalid": { status: 400, message: "Imię zawiera niedozwolony znak. Wpisz je ręcznie." },
   unauthorized: { status: 401, message: "Sesja wygasła. Zaloguj się ponownie." },
   "not-found": { status: 404, message: "Nie znaleziono turnieju lub uczestnika." },
   duplicate: { status: 409, message: "To imię jest już w składzie. Dodaj np. inicjał nazwiska." },
@@ -44,6 +57,7 @@ export async function readParticipantName(request: Request): Promise<{ name: str
   const codes = result.error.issues.map((issue) => issue.code);
   if (codes.includes("too_big")) return { error: "name-too-long" };
   if (codes.includes("too_small")) return { error: "name-empty" };
+  if (codes.includes("custom")) return { error: "name-invalid" };
   return { error: "invalid-request" };
 }
 
@@ -56,13 +70,17 @@ function fail(action: string, error: PostgrestError): never {
 
 function toParticipantError(action: string, error: PostgrestError): ParticipantError {
   if (error.code === "23505") return "duplicate";
+  if (error.code === "23503") return "not-found"; // The tournament was deleted while the participant was being added.
   if (error.message === "participants_limit_reached") return "limit-reached";
   // The insert policy rejected someone else's or a missing tournament. A missing grant has the same code, but is a bug.
   if (error.code === "42501" && error.message.includes("row-level security policy")) return "not-found";
   return fail(action, error);
 }
 
-/** In the order of adding. */
+/**
+ * In the order of adding. Find the tournament with `findTournament` first: for a missing or someone else's one
+ * this returns an empty list, not an error.
+ */
 export async function listParticipants(supabase: SupabaseClient, tournamentId: string): Promise<Participant[]> {
   const { data, error } = await supabase
     .from("participants")

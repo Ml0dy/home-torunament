@@ -178,6 +178,21 @@ const steps = [
     () => add(request, "x".repeat(31)),
     { status: 400, includes: "najwyżej 30 znaków" },
   ],
+  [
+    "participant name with a control character is rejected",
+    () => add(request, "Ala\u0000"),
+    { status: 400, includes: "name-invalid" },
+  ],
+  [
+    "participant name of invisible characters is blank",
+    () => add(request, "\u200b\ufeff"),
+    { status: 400, includes: "name-empty" },
+  ],
+  [
+    "invisible characters do not hide a duplicate",
+    () => add(request, "Łukasz\u200b"),
+    { status: 409, includes: "duplicate" },
+  ],
   ["request without a name is rejected", () => add(request), { status: 400, includes: "invalid-request" }],
   [
     "owner renames the participant, both spellings of Ż are the same",

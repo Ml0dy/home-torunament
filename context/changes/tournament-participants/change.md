@@ -1,7 +1,7 @@
 ---
 change_id: tournament-participants
 title: Tournament participants
-status: implementing
+status: impl_reviewed
 created: 2026-12-24
 updated: 2026-12-24
 archived_at: null

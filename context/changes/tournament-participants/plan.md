@@ -220,9 +220,9 @@ Migracja tylko dodaje tabelę, więc obecna wersja aplikacji działa z nią bez 
 
 #### Automated
 
-- [x] 2.1 Lint, typy i build przechodzą
-- [x] 2.2 Test izolacji przechodzi: `npm run test:rls`
-- [x] 2.3 Rozszerzony smoke test przechodzi na podglądzie produkcyjnego buildu: `npm run smoke`
+- [x] 2.1 Lint, typy i build przechodzą — ab7ab32
+- [x] 2.2 Test izolacji przechodzi: `npm run test:rls` — ab7ab32
+- [x] 2.3 Rozszerzony smoke test przechodzi na podglądzie produkcyjnego buildu: `npm run smoke` — ab7ab32
 
 ### Phase 3: Ekran składu
 
