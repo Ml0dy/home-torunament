@@ -1,4 +1,7 @@
 ---
+import Banner from "@/components/Banner.astro";
+import CreateTournamentForm from "@/components/tournaments/CreateTournamentForm.astro";
+import TournamentList from "@/components/tournaments/TournamentList.astro";
 import Card from "@/components/ui/Card.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +9,11 @@ import Layout from "@/layouts/Layout.astro";
 
 const variants = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
 const sample = "Zażółć gęślą jaźń: ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż 0123456789";
+const tournaments = [
+  { id: "1", name: "Piątkowy ping-pong", createdAt: "2026-12-18T18:30:00Z" },
+  { id: "2", name: "Mikołajki u Żanety", createdAt: "2026-12-06T17:00:00Z" },
+  { id: "3", name: "W".repeat(80), createdAt: "2026-11-30T19:15:00Z" },
+];
 ---
 
 <Layout title="Podgląd komponentów">
@@ -71,6 +79,32 @@ const sample = "Zażółć gęślą jaźń: ĄĆĘŁŃÓŚŹŻ ąćęłńóśź�
         <p>Tekst na karcie</p>
         <p class="text-muted-foreground text-sm">Tekst pomocniczy na karcie</p>
       </Card>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Nowy turniej</h2>
+      <CreateTournamentForm id="form-default" error={null} />
+      <CreateTournamentForm id="form-error" error="Nie udało się zapisać turnieju. Spróbuj ponownie." />
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Lista turniejów</h2>
+      <TournamentList tournaments={tournaments} />
+      <TournamentList tournaments={[]} />
+      <TournamentList tournaments={null} />
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Banery</h2>
+      <Banner>
+        Informacja z <a href="/">linkiem</a>.
+      </Banner>
+      <Banner variant="warning">
+        Ostrzeżenie z <a href="/">linkiem</a>.
+      </Banner>
+      <Banner variant="error">
+        <strong>Uwaga:</strong> błąd z <a href="/">linkiem</a>.
+      </Banner>
     </section>
   </main>
 </Layout>

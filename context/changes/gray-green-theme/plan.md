@@ -374,27 +374,27 @@ Brak zmian w bazie. Wycofanie polega na cofnięciu merge'a. S-08 trafia na `mast
 
 #### Automated
 
-- [x] 2.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą
-- [x] 2.2 `global.css` nie zawiera bloku `.dark` ani tokenów `chart-` i `sidebar-`, a zawiera `@custom-variant dark`
-- [x] 2.3 Obliczony kontrast: tekst na tle co najmniej 4,5 : 1, `input` i `ring` na `background` i `card` co najmniej 3 : 1
+- [x] 2.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą — 0fec9c8
+- [x] 2.2 `global.css` nie zawiera bloku `.dark` ani tokenów `chart-` i `sidebar-`, a zawiera `@custom-variant dark` — 0fec9c8
+- [x] 2.3 Obliczony kontrast: tekst na tle co najmniej 4,5 : 1, `input` i `ring` na `background` i `card` co najmniej 3 : 1 — 0fec9c8
 
 #### Manual
 
-- [x] 2.4 `/dev/ui` jest grafitowe z zielonym przyciskiem i wygląda tak samo przy jasnym i ciemnym motywie systemu
-- [x] 2.5 Strona turnieju, logowanie i strona główna są nadal czytelne
+- [x] 2.4 `/dev/ui` jest grafitowe z zielonym przyciskiem i wygląda tak samo przy jasnym i ciemnym motywie systemu — 0fec9c8
+- [x] 2.5 Strona turnieju, logowanie i strona główna są nadal czytelne — 0fec9c8
 
 ### Phase 3: Panel
 
 #### Automated
 
-- [ ] 3.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą
-- [ ] 3.2 Skan literałów ze skilla `/10x-ui` nie znajduje nic w panelu, `Topbar`, `Banner`, `src/components/tournaments/`, `src/components/ui/` i `src/dev/`
-- [ ] 3.3 Test smoke przechodzi na lokalnym serwerze
+- [x] 3.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą
+- [x] 3.2 Skan literałów ze skilla `/10x-ui` nie znajduje nic w panelu, `Topbar`, `Banner`, `src/components/tournaments/`, `src/components/ui/` i `src/dev/`
+- [x] 3.3 Test smoke przechodzi na lokalnym serwerze
 
 #### Manual
 
-- [ ] 3.4 Panel przy 1280 i 375 px wygląda zgodnie z `design.md`, bez poziomego przewijania
-- [ ] 3.5 Górny pasek działa na panelu, stronie turnieju i stronie głównej, po zalogowaniu i bez logowania
+- [x] 3.4 Panel przy 1280 i 375 px wygląda zgodnie z `design.md`, bez poziomego przewijania
+- [x] 3.5 Górny pasek działa na panelu, stronie turnieju i stronie głównej, po zalogowaniu i bez logowania
 
 ### Phase 4: Stany i zabezpieczenie
 

@@ -1,0 +1,49 @@
+---
+import { CircleAlert } from "lucide-react";
+import Card from "@/components/ui/Card.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { TOURNAMENT_NAME_MAX_LENGTH } from "@/lib/services/tournaments";
+
+interface Props {
+  /** Must be unique on the page; ids of the field and its error start with it. */
+  id: string;
+  error: string | null;
+}
+
+const { id, error } = Astro.props;
+const nameId = `${id}-name`;
+const errorId = `${id}-error`;
+---
+
+<Card class="p-4 sm:p-6">
+  <form id={id} method="POST" action="/api/tournaments">
+    <label for={nameId} class="mb-1 block text-sm font-medium">
+      Nazwa nowego turnieju
+    </label>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <div class="min-w-0 flex-1">
+        <Input
+          id={nameId}
+          name="name"
+          type="text"
+          required
+          maxLength={TOURNAMENT_NAME_MAX_LENGTH}
+          autoComplete="off"
+          placeholder="np. Piątkowy ping-pong"
+          aria-invalid={error ? "true" : undefined}
+          aria-describedby={error ? errorId : undefined}
+        />
+        {error && (
+          <p id={errorId} role="alert" class="text-destructive mt-2 flex items-center gap-2 text-sm">
+            <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
+            {error}
+          </p>
+        )}
+      </div>
+      <button type="submit" class:list={buttonVariants()}>
+        Utwórz turniej
+      </button>
+    </div>
+  </form>
+</Card>
