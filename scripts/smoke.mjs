@@ -248,7 +248,11 @@ const steps = [
     () => post(otherDevice, "/api/auth/signin", { email, password }),
     { status: 302, location: "/dashboard" },
   ],
-  ["roster is there after signing in again", () => otherDevice(tournamentPath), { status: 200, includes: "Gracz 16" }],
+  [
+    "roster is there after signing in again",
+    () => otherDevice(tournamentPath),
+    { status: 200, includes: "Usuń: Gracz 16" },
+  ],
   [
     "second account still gets the same 404, without the roster",
     () => otherAccount(tournamentPath),

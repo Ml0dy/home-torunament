@@ -25,16 +25,25 @@ function ErrorMessage({ id, message }: { id: string; message: string }) {
   );
 }
 
+/** After a slow save the user may already be typing elsewhere; focus must stay there. */
+function hasMovedOn(from: Element | null) {
+  const active = document.activeElement;
+  return active !== null && active !== document.body && !from?.contains(active);
+}
+
 interface RowProps {
   participant: Participant;
   position: number;
   onEdit: () => void;
   onRename: (name: string) => Promise<SaveResult>;
   onRemove: () => Promise<SaveResult>;
+  /** The pressed button is gone, so focus needs another place. */
+  onFocusLost: () => void;
 }
 
-function ParticipantRow({ participant, position, onEdit, onRename, onRemove }: RowProps) {
+function ParticipantRow({ participant, position, onEdit, onRename, onRemove, onFocusLost }: RowProps) {
   const errorId = useId();
+  const row = useRef<HTMLLIElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
@@ -77,21 +86,26 @@ function ParticipantRow({ participant, position, onEdit, onRename, onRemove }: R
     setError(null);
     const result = await onRename(name);
     setPending(false);
-    if (result.ok) stopEditing();
-    else setError(result.message);
+    if (!result.ok) setError(result.message);
+    else if (hasMovedOn(row.current)) setDraft(null);
+    else stopEditing();
   }
 
   async function remove() {
+    const element = row.current;
     setPending(true);
     setError(null);
     const result = await onRemove();
-    if (result.ok) return; // The row is gone.
+    if (result.ok) {
+      if (!hasMovedOn(element)) onFocusLost();
+      return;
+    }
     setPending(false);
     setError(result.message);
   }
 
   return (
-    <li className="px-4 py-2 sm:px-6">
+    <li ref={row} className="px-4 py-2 sm:px-6">
       <div className="flex items-start gap-3">
         <span className="text-muted-foreground font-heading w-5 shrink-0 text-right text-lg leading-11 font-semibold tabular-nums">
           {position}
@@ -125,21 +139,24 @@ function ParticipantRow({ participant, position, onEdit, onRename, onRemove }: R
           </>
         ) : (
           <form noValidate onSubmit={save} className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
-            <Input
-              {...nameFieldProps}
-              ref={field}
-              value={draft}
-              aria-label={`Nowe imię dla: ${participant.name}`}
-              aria-invalid={error ? "true" : undefined}
-              aria-describedby={error ? errorId : undefined}
-              onChange={(event) => {
-                setDraft(event.target.value);
-                setError(null);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && !pending) stopEditing();
-              }}
-            />
+            <div className="min-w-0 flex-1">
+              <Input
+                {...nameFieldProps}
+                ref={field}
+                value={draft}
+                aria-label={`Nowe imię dla: ${participant.name}`}
+                aria-invalid={error ? "true" : undefined}
+                aria-describedby={error ? errorId : undefined}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setError(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && !pending) stopEditing();
+                }}
+              />
+              {error && <ErrorMessage id={errorId} message={error} />}
+            </div>
             <div className="flex gap-2">
               <Button type="submit" disabled={pending}>
                 {pending ? "Zapisuję…" : "Zapisz"}
@@ -151,7 +168,7 @@ function ParticipantRow({ participant, position, onEdit, onRename, onRemove }: R
           </form>
         )}
       </div>
-      {error && (
+      {error && draft === null && (
         <div className="pb-2 pl-8">
           <ErrorMessage id={errorId} message={error} />
         </div>
@@ -174,47 +191,67 @@ export default function ParticipantsEditor({ tournamentId, initialParticipants }
   const field = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  /** Submitted names that the server has not confirmed yet, in order. */
+  const [saving, setSaving] = useState<string[]>([]);
+  const queue = useRef<string[]>([]);
   const [announcement, setAnnouncement] = useState("");
 
   const count = participants.length;
   const missing = PARTICIPANTS_MIN - count;
 
-  async function submit(event: SyntheticEvent) {
+  function focusHeading() {
+    // Without scrolling, so the next tap does not land on another row.
+    heading.current?.focus({ preventScroll: true });
+  }
+
+  function submit(event: SyntheticEvent) {
     event.preventDefault();
     // Now, not after saving: phones keep the keyboard open only when focus moves during the tap itself.
     field.current?.focus();
-    if (pending) return;
     const added = name.trim();
+    const isSaving = queue.current.length > 0;
     if (!added) {
-      setError(NAME_EMPTY);
+      // A second tap right after the first one is not a mistake worth a message.
+      if (!isSaving) setError(NAME_EMPTY);
       return;
     }
 
-    setPending(true);
+    // Cleared at once, so the next name can be typed while this one is being saved.
+    setName("");
     setError(null);
-    setAnnouncement("");
-    const result = await add(added);
-    setPending(false);
-    if (!result.ok) {
-      setError(result.message);
-      return;
+    queue.current = [...queue.current, added];
+    setSaving(queue.current);
+    if (!isSaving) void saveQueue();
+  }
+
+  /** One at a time, so the roster keeps the order in which the names were typed. */
+  async function saveQueue() {
+    const failed: string[] = [];
+    while (queue.current.length > 0) {
+      const added = queue.current[0];
+      setAnnouncement("");
+      const result = await add(added);
+      queue.current = queue.current.slice(1);
+      setSaving(queue.current);
+
+      if (result.ok) {
+        setAnnouncement(`Dodano: ${added}.`);
+        // The 16th participant replaces the field with a message, so focus needs another place.
+        if (result.count >= PARTICIPANTS_MAX && !hasMovedOn(field.current?.form ?? null)) focusHeading();
+        continue;
+      }
+
+      failed.push(added);
+      const canGiveBack = failed.length === 1 && queue.current.length === 0 && field.current?.value === "";
+      if (canGiveBack) setName(added);
+      setError(canGiveBack ? result.message : `Nie dodano: ${failed.join(", ")}. ${result.message}`);
     }
-    // Keeps what was typed while saving.
-    setName((current) => (current === name ? "" : current));
-    setAnnouncement(`Dodano: ${added}.`);
-    // The 16th participant replaces the field with a message, so focus needs another place.
-    if (count + 1 >= PARTICIPANTS_MAX) heading.current?.focus();
   }
 
   async function removeAndAnnounce(participant: Participant) {
     setAnnouncement("");
     const result = await remove(participant.id);
-    if (result.ok) {
-      setAnnouncement(`Usunięto: ${participant.name}.`);
-      // The pressed button is gone. The heading takes focus, because the field would open the keyboard.
-      heading.current?.focus();
-    }
+    if (result.ok) setAnnouncement(`Usunięto: ${participant.name}.`);
     return result;
   }
 
@@ -251,13 +288,11 @@ export default function ParticipantsEditor({ tournamentId, initialParticipants }
                   setError(null);
                 }}
               />
-              <Button type="submit" disabled={pending}>
-                Dodaj
-              </Button>
+              <Button type="submit">Dodaj</Button>
             </div>
-            {error && <ErrorMessage id={errorId} message={error} />}
           </form>
         )}
+        {error && <ErrorMessage id={errorId} message={error} />}
 
         {missing > 0 && (
           <p className="text-muted-foreground text-sm">
@@ -269,7 +304,7 @@ export default function ParticipantsEditor({ tournamentId, initialParticipants }
         {announcement}
       </p>
 
-      {count > 0 && (
+      {count + saving.length > 0 && (
         <ol className="border-border divide-border divide-y border-t">
           {participants.map((participant, index) => (
             <ParticipantRow
@@ -281,7 +316,15 @@ export default function ParticipantsEditor({ tournamentId, initialParticipants }
               }}
               onRename={(newName) => rename(participant.id, newName)}
               onRemove={() => removeAndAnnounce(participant)}
+              onFocusLost={focusHeading}
             />
+          ))}
+          {saving.map((savedName, index) => (
+            <li key={`${index}-${savedName}`} className="text-muted-foreground flex gap-3 px-4 py-2 sm:px-6">
+              <span className="w-5 shrink-0" />
+              <span className="min-w-0 flex-1 py-2.5 wrap-anywhere">{savedName}</span>
+              <span className="shrink-0 py-3 text-sm">Zapisuję…</span>
+            </li>
           ))}
         </ol>
       )}
