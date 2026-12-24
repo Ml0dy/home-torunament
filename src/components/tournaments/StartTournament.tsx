@@ -15,12 +15,33 @@ interface Props {
   /** While the question is open, the roster must not change. */
   confirming: boolean;
   onConfirmingChange: (confirming: boolean) => void;
+  /** Returns false when something typed is not saved yet, after showing it to the organizer. */
+  onBeforeAsk: () => boolean;
+  /** Why the previous start was refused. */
+  notice: string | null;
   /** Settles only on failure: after a start the page reloads. */
   onStart: () => Promise<SaveResult>;
 }
 
+function Message({ text }: { text: string }) {
+  return (
+    <p role="alert" className="text-destructive flex items-center gap-2 text-sm">
+      <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
+      {text}
+    </p>
+  );
+}
+
 /** The start cannot be undone, hence the question. */
-export default function StartTournament({ count, busy, confirming, onConfirmingChange, onStart }: Props) {
+export default function StartTournament({
+  count,
+  busy,
+  confirming,
+  onConfirmingChange,
+  onBeforeAsk,
+  notice,
+  onStart,
+}: Props) {
   const questionId = useId();
   const startButton = useRef<HTMLButtonElement>(null);
   const question = useRef<HTMLParagraphElement>(null);
@@ -29,6 +50,7 @@ export default function StartTournament({ count, busy, confirming, onConfirmingC
   const [error, setError] = useState<string | null>(null);
 
   function ask() {
+    if (!onBeforeAsk()) return;
     askedAt.current = performance.now();
     flushSync(() => {
       onConfirmingChange(true);
@@ -49,6 +71,8 @@ export default function StartTournament({ count, busy, confirming, onConfirmingC
 
   async function start() {
     if (performance.now() - askedAt.current < DOUBLE_TAP_MS) return;
+    // The pressed button gets disabled and would drop focus, and with it Escape.
+    question.current?.focus({ preventScroll: true });
     setStarting(true);
     setError(null);
     const result = await onStart();
@@ -58,9 +82,18 @@ export default function StartTournament({ count, busy, confirming, onConfirmingC
 
   if (!confirming) {
     return (
-      <Button ref={startButton} size="lg" className="w-full" disabled={busy || count < PARTICIPANTS_MIN} onClick={ask}>
-        Rozpocznij turniej
-      </Button>
+      <div className="space-y-4">
+        {notice && <Message text={notice} />}
+        <Button
+          ref={startButton}
+          size="lg"
+          className="w-full"
+          disabled={busy || count < PARTICIPANTS_MIN}
+          onClick={ask}
+        >
+          Rozpocznij turniej
+        </Button>
+      </div>
     );
   }
 
@@ -84,12 +117,7 @@ export default function StartTournament({ count, busy, confirming, onConfirmingC
           Anuluj
         </Button>
       </div>
-      {error && (
-        <p role="alert" className="text-destructive flex items-center gap-2 text-sm">
-          <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
-          {error}
-        </p>
-      )}
+      {error && <Message text={error} />}
     </div>
   );
 }

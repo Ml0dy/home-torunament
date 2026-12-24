@@ -9,6 +9,8 @@ import { PARTICIPANT_NAME_MAX_LENGTH, PARTICIPANTS_MAX, PARTICIPANTS_MIN } from 
 import type { Participant } from "@/types";
 
 const NAME_EMPTY = "Podaj imię uczestnika.";
+const NAME_NOT_ADDED = "Przed startem dodaj to imię albo wyczyść pole.";
+const RENAME_NOT_SAVED = "Przed startem zapisz albo anuluj tę zmianę.";
 const nameFieldProps = {
   type: "text",
   maxLength: PARTICIPANT_NAME_MAX_LENGTH,
@@ -35,14 +37,24 @@ function hasMovedOn(from: Element | null) {
 interface RowProps {
   participant: Participant;
   position: number;
-  onEdit: () => void;
+  onEditingChange: (editing: boolean) => void;
+  /** The start waits for this row's unsaved edit. */
+  blocksStart: boolean;
   onRename: (name: string) => Promise<SaveResult>;
   onRemove: () => Promise<SaveResult>;
   /** The pressed button is gone, so focus needs another place. */
   onFocusLost: () => void;
 }
 
-function ParticipantRow({ participant, position, onEdit, onRename, onRemove, onFocusLost }: RowProps) {
+function ParticipantRow({
+  participant,
+  position,
+  onEditingChange,
+  blocksStart,
+  onRename,
+  onRemove,
+  onFocusLost,
+}: RowProps) {
   const errorId = useId();
   const row = useRef<HTMLLIElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
@@ -50,13 +62,14 @@ function ParticipantRow({ participant, position, onEdit, onRename, onRemove, onF
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const editError = error ?? (blocksStart ? RENAME_NOT_SAVED : null);
 
   function startEditing() {
     // Rendered at once, because phones open the keyboard only when focus moves during the tap itself.
     flushSync(() => {
       setDraft(participant.name);
       setError(null);
-      onEdit();
+      onEditingChange(true);
     });
     field.current?.focus();
   }
@@ -65,6 +78,7 @@ function ParticipantRow({ participant, position, onEdit, onRename, onRemove, onF
     flushSync(() => {
       setDraft(null);
       setError(null);
+      onEditingChange(false);
     });
     editButton.current?.focus();
   }
@@ -88,8 +102,10 @@ function ParticipantRow({ participant, position, onEdit, onRename, onRemove, onF
     const result = await onRename(name);
     setPending(false);
     if (!result.ok) setError(result.message);
-    else if (hasMovedOn(row.current)) setDraft(null);
-    else stopEditing();
+    else if (hasMovedOn(row.current)) {
+      setDraft(null);
+      onEditingChange(false);
+    } else stopEditing();
   }
 
   async function remove() {
@@ -146,8 +162,8 @@ function ParticipantRow({ participant, position, onEdit, onRename, onRemove, onF
                 ref={field}
                 value={draft}
                 aria-label={`Nowe imię dla: ${participant.name}`}
-                aria-invalid={error ? "true" : undefined}
-                aria-describedby={error ? errorId : undefined}
+                aria-invalid={editError ? "true" : undefined}
+                aria-describedby={editError ? errorId : undefined}
                 onChange={(event) => {
                   setDraft(event.target.value);
                   setError(null);
@@ -156,7 +172,7 @@ function ParticipantRow({ participant, position, onEdit, onRename, onRemove, onF
                   if (event.key === "Escape" && !pending) stopEditing();
                 }}
               />
-              {error && <ErrorMessage id={errorId} message={error} />}
+              {editError && <ErrorMessage id={errorId} message={editError} />}
             </div>
             <div className="flex gap-2">
               <Button type="submit" disabled={pending}>
@@ -184,7 +200,7 @@ interface Props {
 }
 
 export default function ParticipantsEditor({ tournamentId, initialParticipants }: Props) {
-  const { participants, add, rename, remove, start } = useParticipants(tournamentId, initialParticipants);
+  const { participants, add, rename, remove, start, notice } = useParticipants(tournamentId, initialParticipants);
   const id = useId();
   const nameId = `${id}-name`;
   const errorId = `${id}-error`;
@@ -199,6 +215,10 @@ export default function ParticipantsEditor({ tournamentId, initialParticipants }
   /** Renames and removals that the server has not confirmed yet. */
   const [changes, setChanges] = useState(0);
   const [confirmingStart, setConfirmingStart] = useState(false);
+  const list = useRef<HTMLOListElement>(null);
+  /** Rows open for editing. */
+  const editing = useRef(new Set<string>());
+  const [blockingRow, setBlockingRow] = useState<string | null>(null);
 
   const count = participants.length;
   const missing = PARTICIPANTS_MIN - count;
@@ -266,6 +286,22 @@ export default function ParticipantsEditor({ tournamentId, initialParticipants }
     return result;
   }
 
+  /** Nothing typed may be left out silently, because names cannot be changed after the start. */
+  function checkUnsaved() {
+    const row = participants.find((participant) => editing.current.has(participant.id));
+    if (row) {
+      setBlockingRow(row.id);
+      list.current?.querySelector("input")?.focus();
+      return false;
+    }
+    if (field.current && name.trim()) {
+      setError(NAME_NOT_ADDED);
+      field.current.focus();
+      return false;
+    }
+    return true;
+  }
+
   return (
     <section aria-labelledby={`${id}-heading`}>
       {/* The question about the start names this roster, so it must not change while the question is open. */}
@@ -318,14 +354,19 @@ export default function ParticipantsEditor({ tournamentId, initialParticipants }
         </p>
 
         {count + saving.length > 0 && (
-          <ol className="border-border divide-border divide-y border-t">
+          <ol ref={list} className="border-border divide-border divide-y border-t">
             {participants.map((participant, index) => (
               <ParticipantRow
                 key={participant.id}
                 participant={participant}
                 position={index + 1}
-                onEdit={() => {
-                  setError(null);
+                blocksStart={blockingRow === participant.id}
+                onEditingChange={(isEditing) => {
+                  setBlockingRow(null);
+                  if (isEditing) {
+                    editing.current.add(participant.id);
+                    setError(null);
+                  } else editing.current.delete(participant.id);
                 }}
                 onRename={(newName) => track(rename(participant.id, newName))}
                 onRemove={() => removeAndAnnounce(participant)}
@@ -349,6 +390,8 @@ export default function ParticipantsEditor({ tournamentId, initialParticipants }
           busy={saving.length > 0 || changes > 0}
           confirming={confirmingStart}
           onConfirmingChange={setConfirmingStart}
+          onBeforeAsk={checkUnsaved}
+          notice={notice}
           onStart={start}
         />
       </div>

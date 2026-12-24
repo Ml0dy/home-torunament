@@ -39,7 +39,7 @@ Terminarz układa czysta funkcja w TypeScript, bo tak najłatwiej sprawdzić ją
 ## Critical Implementation Details
 
 - **Blokada składu to wyzwalacz, nie tylko RLS.** Polityka RLS widzi stan z początku polecenia, więc zapis zbiegający się ze startem mógłby przejść. Wyzwalacz `BEFORE INSERT OR UPDATE OR DELETE` najpierw bierze blokadę `pg_advisory_xact_lock` dla turnieju, tę samą co limit 16, a dopiero w osobnym poleceniu czyta datę startu.
-- **Kolejność blokad w `start_tournament`:** najpierw `select … for update` na uczestnikach turnieju, potem blokada `pg_advisory_xact_lock`, na końcu ponowny odczyt składu. Zmiana i usunięcie uczestnika też trzymają najpierw wiersz, a potem czekają na blokadę turnieju; odwrotna kolejność w starcie grozi zakleszczeniem.
+- **Kolejność blokad w `start_tournament`:** najpierw wiersz turnieju (`for no key update`, tak jak przy usuwaniu turnieju lub konta), potem `select … for update` na uczestnikach, dalej blokada `pg_advisory_xact_lock`, na końcu ponowny odczyt składu. Zmiana i usunięcie uczestnika też trzymają najpierw wiersz, a potem czekają na blokadę turnieju; odwrotna kolejność w starcie grozi zakleszczeniem.
 - **Usuwanie kaskadowe musi działać po starcie.** Usunięcie konta lub turnieju usuwa uczestników, więc wyzwalacz przepuszcza operację, gdy turnieju już nie ma. Bez tego nie dałoby się usunąć konta z rozpoczętym turniejem.
 - **`security definer`:** funkcja omija RLS, dlatego sama porównuje właściciela z `(select auth.uid())`, ma pusty `search_path`, a prawo wykonania ma tylko `authenticated`. Cudzy i nieistniejący turniej dają ten sam błąd.
 - **Lokalna baza** jest wspólna dla obu torów. Migrację nakłada `npx supabase migration up`, bez `db reset`.
@@ -151,7 +151,7 @@ Organizator rozpoczyna turniej na stronie i od razu widzi terminarz.
 
 **Intent**: Udostępnić start ekranowi składu.
 
-**Contract**: `POST` z `{ participantIds }` zwraca 201 bez terminarza, bo pokazuje go strona. Błąd to `{ error, message }`: 400 dla złego żądania, 401 bez logowania, identyczne 404 dla cudzego, nieistniejącego i błędnego ID, 409 dla `too-few`, `roster-changed` i `tournament-started`, 500 dla pozostałych. `prerender = false`.
+**Contract**: `POST` z `{ participantIds }` zwraca 204 bez treści, bo terminarz pokazuje strona. Błąd to `{ error, message }`: 400 dla złego żądania, 401 bez logowania, identyczne 404 dla cudzego, nieistniejącego i błędnego ID, 409 dla `too-few`, `roster-changed` i `tournament-started`, 500 dla pozostałych. `prerender = false`.
 
 #### 3. Start na ekranie składu
 

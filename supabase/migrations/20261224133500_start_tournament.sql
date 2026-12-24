@@ -79,13 +79,16 @@ as $$
 declare
   v_players integer;
 begin
-  if not exists (
-    select 1 from public.tournaments where id = p_tournament_id and owner_id = (select auth.uid())
-  ) then
+  -- Locks are taken in the same order everywhere, because the opposite can deadlock. The tournament row comes first,
+  -- as when a tournament or an account is deleted.
+  perform 1 from public.tournaments
+    where id = p_tournament_id and owner_id = (select auth.uid())
+    for no key update;
+  if not found then
     raise exception 'tournament_not_found' using errcode = 'P0001';
   end if;
 
-  -- Rows first, then the tournament lock: the order in which a rename or a delete takes them. The opposite can deadlock.
+  -- Then the participants and the advisory lock, as in a rename or a removal.
   perform 1 from public.participants where tournament_id = p_tournament_id order by id for update;
   perform pg_advisory_xact_lock(hashtextextended(p_tournament_id::text, 0));
 
