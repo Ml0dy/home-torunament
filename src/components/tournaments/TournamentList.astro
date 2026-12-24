@@ -38,6 +38,11 @@ const { tournaments } = Astro.props;
                 {formatDateTime(tournament.createdAt)}
               </time>
             </span>
+            {tournament.startedAt && (
+              <span class="border-primary text-primary shrink-0 rounded-lg border px-2 py-1 text-xs font-medium">
+                W trakcie
+              </span>
+            )}
             <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
           </a>
         </li>

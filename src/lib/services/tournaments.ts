@@ -6,7 +6,7 @@ import type { Tournament } from "@/types";
 
 export const TOURNAMENT_NAME_MAX_LENGTH = 80;
 
-const TOURNAMENT_COLUMNS = "id, name, createdAt:created_at";
+const TOURNAMENT_COLUMNS = "id, name, createdAt:created_at, startedAt:started_at";
 
 const nameSchema = z.string().trim().min(1).max(TOURNAMENT_NAME_MAX_LENGTH);
 const idSchema = z.guid();

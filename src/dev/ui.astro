@@ -2,21 +2,29 @@
 import Banner from "@/components/Banner.astro";
 import CreateTournamentForm from "@/components/tournaments/CreateTournamentForm.astro";
 import ParticipantsEditor from "@/components/tournaments/ParticipantsEditor";
+import Schedule from "@/components/tournaments/Schedule.astro";
 import TournamentList from "@/components/tournaments/TournamentList.astro";
 import Card from "@/components/ui/Card.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Layout from "@/layouts/Layout.astro";
+import { drawSchedule } from "@/lib/services/schedule";
+import type { Participant } from "@/types";
 
 const variants = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
 const sample = "Zażółć gęślą jaźń: ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż 0123456789";
 const participants = ["Tomek", "Żaneta", "Aleksandra Wiśniewska-Żółć"].map((name, i) => ({ id: String(i), name }));
 const fullRoster = Array.from({ length: 16 }, (_, i) => ({ id: String(i), name: `Gracz ${i + 1}` }));
 const tournaments = [
-  { id: "1", name: "Piątkowy ping-pong", createdAt: "2026-12-18T18:30:00Z" },
-  { id: "2", name: "Mikołajki u Żanety", createdAt: "2026-12-06T17:00:00Z" },
-  { id: "3", name: "W".repeat(80), createdAt: "2026-11-30T19:15:00Z" },
+  { id: "1", name: "Piątkowy ping-pong", createdAt: "2026-12-18T18:30:00Z", startedAt: "2026-12-18T18:45:00Z" },
+  { id: "2", name: "Mikołajki u Żanety", createdAt: "2026-12-06T17:00:00Z", startedAt: null },
+  { id: "3", name: "W".repeat(80), createdAt: "2026-11-30T19:15:00Z", startedAt: "2026-11-30T19:20:00Z" },
 ];
+const drawMatches = (players: Participant[]) =>
+  drawSchedule(players.map(({ id }) => id)).flatMap((round, i) =>
+    round.map(([firstId, secondId], j) => ({ id: `${i}-${j}`, round: i + 1, position: j + 1, firstId, secondId })),
+  );
+const four = [...participants, { id: "3", name: "W".repeat(30) }];
 ---
 
 <Layout title="Podgląd komponentów">
@@ -126,6 +134,14 @@ const tournaments = [
       <Card>
         <ParticipantsEditor tournamentId="preview" initialParticipants={fullRoster} />
       </Card>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Terminarz</h2>
+      <h3 class="text-muted-foreground font-semibold">Nieparzysta liczba graczy</h3>
+      <Schedule participants={participants} matches={drawMatches(participants)} />
+      <h3 class="text-muted-foreground font-semibold">Parzysta liczba graczy, długie imiona</h3>
+      <Schedule participants={four} matches={drawMatches(four)} />
     </section>
 
     <section class="space-y-3">

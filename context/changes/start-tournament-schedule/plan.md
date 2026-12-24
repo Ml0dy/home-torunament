@@ -240,24 +240,24 @@ Migracja tylko dodaje kolumnę, tabelę, funkcje i wyzwalacz, więc obecna wersj
 
 #### Automated
 
-- [x] 2.1 Migracja nakłada się na lokalną bazę: `npx supabase migration up`
-- [x] 2.2 Kontrola historii migracji przechodzi: `npm run check:migrations -- origin/master`
-- [x] 2.3 Test izolacji przechodzi: `npm run test:rls`
-- [x] 2.4 Test izolacji wykrywa celowo osłabione polityki, sprawdzenie właściciela i blokadę składu, po czym reguły są przywrócone
-- [x] 2.5 W lokalnej bazie da się usunąć konto z rozpoczętym turniejem, a razem z nim znikają uczestnicy i mecze
-- [x] 2.6 Lint, typy, build, test terminarza i dotychczasowy smoke test przechodzą
+- [x] 2.1 Migracja nakłada się na lokalną bazę: `npx supabase migration up` — db6ab7c
+- [x] 2.2 Kontrola historii migracji przechodzi: `npm run check:migrations -- origin/master` — db6ab7c
+- [x] 2.3 Test izolacji przechodzi: `npm run test:rls` — db6ab7c
+- [x] 2.4 Test izolacji wykrywa celowo osłabione polityki, sprawdzenie właściciela i blokadę składu, po czym reguły są przywrócone — db6ab7c
+- [x] 2.5 W lokalnej bazie da się usunąć konto z rozpoczętym turniejem, a razem z nim znikają uczestnicy i mecze — db6ab7c
+- [x] 2.6 Lint, typy, build, test terminarza i dotychczasowy smoke test przechodzą — db6ab7c
 
 ### Phase 3: API i ekran
 
 #### Automated
 
-- [ ] 3.1 Lint, typy, build i test terminarza przechodzą
-- [ ] 3.2 Test izolacji i rozszerzony smoke test przechodzą
-- [ ] 3.3 W zmienionych widokach nie ma klas palety ani wartości hex
+- [x] 3.1 Lint, typy, build i test terminarza przechodzą
+- [x] 3.2 Test izolacji i rozszerzony smoke test przechodzą
+- [x] 3.3 W zmienionych widokach nie ma klas palety ani wartości hex
 
 #### Manual
 
-- [ ] 3.4 Na telefonie da się rozpocząć turniej z 5 osobami i przejrzeć cały terminarz bez poziomego przewijania, także z imieniem o długości 30 znaków
-- [ ] 3.5 Pytanie przed startem jest zrozumiałe, a „Anuluj” zostawia skład bez zmian
-- [ ] 3.6 Terminarz jest taki sam po odświeżeniu, po „Wstecz” i po zalogowaniu na innym urządzeniu
-- [ ] 3.7 Etykieta „W trakcie” na liście i wygląd terminarza pasują do reszty aplikacji
+- [x] 3.4 Na telefonie da się rozpocząć turniej z 5 osobami i przejrzeć cały terminarz bez poziomego przewijania, także z imieniem o długości 30 znaków
+- [x] 3.5 Pytanie przed startem jest zrozumiałe, a „Anuluj” zostawia skład bez zmian
+- [x] 3.6 Terminarz jest taki sam po odświeżeniu, po „Wstecz” i po zalogowaniu na innym urządzeniu
+- [x] 3.7 Etykieta „W trakcie” na liście i wygląd terminarza pasują do reszty aplikacji
