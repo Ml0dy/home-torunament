@@ -42,13 +42,15 @@ Paths below that do not exist yet are target locations; create them on first use
 
 - Astro components for static markup; React only for interactive islands, with hooks in `src/components/hooks/`.
 - Merge Tailwind classes with `cn()` from `@/lib/utils`.
+- Every new or changed view follows `context/foundation/design.md` (gray surfaces, green accent, Barlow fonts): colors only through the role tokens in `src/styles/global.css`, never palette classes or hex values. Do not copy the old navy and purple styles.
 - API routes: uppercase `GET`/`POST` exports, Zod input validation, `export const prerender = false`.
 - Shared entity and DTO types go in `src/types.ts`; migrations in `supabase/migrations/YYYYMMDDHHmmss_short_description.sql`.
 - Use absolute imports with `@` instead of `../../`
 
 ## Commits and PRs
 
-- Commit convention: not defined yet (no history).
+- Two sessions work in parallel in separate worktrees. Before any branch, commit, sync, PR or merge follow `context/foundation/git-workflow.md`: stay in your own folder, branch and files, sync with `git merge origin/master` (never rebase or force-push), and merge only when the user explicitly says so.
+- Commit messages are in Polish: `<type>(<change-id>): <what changes>`.
 - Pre-commit hooks run `eslint --fix` and `prettier --write` on staged files.
 - CI (@.github/workflows/ci.yml, push/PR to `master`) runs sync, lint, `astro check`, build, the RLS test and the smoke test; run them locally before a PR. A push to `master` also applies new migrations to the production database before deploying, so keep migrations additive.
 

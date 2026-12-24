@@ -1,0 +1,36 @@
+# Konwencja wyglądu
+
+Obowiązuje każdy nowy i zmieniany ekran. Wdraża ją S-08 (`gray-green-theme`); do tego czasu istniejące ekrany mają stary, granatowo-fioletowy styl, którego nie kopiujemy.
+
+## Zasady
+
+- **Szarość buduje tło, zieleń prowadzi.** Tła, karty i obramowania są szare. Zielony jest główny przycisk, aktywny element, link, fokus i wyróżnienie (najbliższy mecz, zwycięzca). Na jednym ekranie zieleni ma być mało, żeby było widać, co jest najważniejsze.
+- **Bez granatu, fioletu i gradientów**, także na tekście.
+- **Czerwień tylko dla błędów i usuwania.** Znaczenia nie przekazuje sam kolor: dodaj tekst lub ikonę.
+- **Kolory tylko przez role** z `src/styles/global.css`: `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border-border`, `text-destructive`. Nie wpisuj w widokach klas palety (`bg-green-600`, `text-white`) ani wartości hex.
+- **Wspólne elementy** (przycisk, pole, karta) importuj z `src/components/ui/`, zamiast kopiować ich klasy.
+- **Kontrast** tekstu co najmniej 4,5 : 1, obramowania pól i fokusu co najmniej 3 : 1.
+
+## Kolory początkowe
+
+Motyw ciemny, grafitowy. Po wdrożeniu S-08 wartości obowiązujące są w `src/styles/global.css`.
+
+| Rola                 | Wartość                 | Użycie                         |
+| -------------------- | ----------------------- | ------------------------------ |
+| `background`         | `oklch(0.21 0.006 155)` | tło strony                     |
+| `card`               | `oklch(0.26 0.008 155)` | karty i formularze             |
+| `muted`              | `oklch(0.31 0.009 155)` | wiersz lub karta po najechaniu |
+| `foreground`         | `oklch(0.96 0.004 155)` | tekst główny                   |
+| `muted-foreground`   | `oklch(0.74 0.012 155)` | tekst pomocniczy               |
+| `input`              | `oklch(0.56 0.012 155)` | obramowanie pól                |
+| `primary`            | `oklch(0.76 0.18 150)`  | zieleń: akcja i wyróżnienie    |
+| `primary-foreground` | `oklch(0.2 0.03 155)`   | tekst na zieleni               |
+| `destructive`        | `oklch(0.72 0.17 22)`   | błędy i usuwanie               |
+
+## Czcionki
+
+- **Nagłówki, wyniki i liczby w tabeli:** Barlow Condensed 600 i 700.
+- **Pozostały tekst:** Barlow 400 i 500.
+- **Polskie znaki:** ładuj podzbiory `latin` i `latin-ext`; bez drugiego brakuje m.in. „ł” i „ż”.
+- **Wyniki i kolumny liczb:** klasa `tabular-nums`, żeby cyfry stały równo.
+- Pliki serwujemy z własnej domeny (pakiety `@fontsource/barlow` i `@fontsource/barlow-condensed`, licencja OFL), bez zapytań do Google Fonts.

@@ -42,12 +42,13 @@ Organizacja małego turnieju wymaga dziś dwóch narzędzi: generatora terminarz
 | ID   | Change ID                   | Outcome (organizator może …)                                   | Prerequisites | PRD refs                              | Status   |
 | ---- | --------------------------- | -------------------------------------------------------------- | ------------- | ------------------------------------- | -------- |
 | S-01 | own-tournaments             | utworzyć turniej i zobaczyć listę wyłącznie własnych turniejów | —             | FR-002, FR-003, FR-004                | done     |
-| S-02 | tournament-participants     | ułożyć skład turnieju przed startem                            | S-01          | US-01, FR-002, FR-007                 | proposed |
+| S-02 | tournament-participants     | ułożyć skład turnieju przed startem                            | S-01          | US-01, FR-002, FR-007                 | ready    |
 | S-03 | start-tournament-schedule   | rozpocząć turniej i przeglądać kompletny terminarz             | S-02          | US-01, FR-002, FR-008, FR-009         | proposed |
 | S-04 | first-result-live-standings | zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę      | S-03          | US-01, FR-002, FR-010, FR-013, FR-014 | proposed |
 | S-05 | correct-and-clear-results   | poprawić lub wyczyścić wynik i nadal widzieć poprawną tabelę   | S-04          | US-01, FR-002, FR-011, FR-012, FR-013 | proposed |
 | S-06 | delete-tournament           | usunąć własny turniej z potwierdzeniem zależnym od jego stanu  | S-03          | FR-002, FR-006                        | proposed |
 | S-07 | instant-signup              | założyć konto i od razu pracować jako zalogowany               | —             | FR-001                                | ready    |
+| S-08 | gray-green-theme            | korzystać z panelu w szaro-zielonym, sportowym wyglądzie       | S-01          | — (decyzja użytkownika)               | ready    |
 
 ## Streams
 
@@ -58,6 +59,7 @@ Pomoc nawigacyjna: grupuje elementy o wspólnym łańcuchu zależności. Kanonic
 | A      | Przebieg turnieju | `S-01` → `S-02` → `S-03` → `S-04` → `S-05` | Najkrótsza droga do działającego wieczoru; przy celu `speed` ma pierwszeństwo. |
 | B      | Usuwanie turnieju | `S-06`                                     | Odgałęzia się od strumienia A po `S-03`.                                       |
 | C      | Rejestracja       | `S-07`                                     | Samodzielny; można go wykonać w dowolnym momencie.                             |
+| D      | Wygląd            | `S-08`                                     | Osobny tor obok S-02; po nim ten sam tor bierze S-07 i stronę główną.          |
 
 ## Baseline
 
@@ -95,11 +97,11 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 - **Change ID:** tournament-participants
 - **PRD refs:** US-01, FR-002, FR-007
 - **Prerequisites:** S-01
-- **Parallel with:** S-07
+- **Parallel with:** S-07, S-08
 - **Blockers:** —
-- **Unknowns:** —
+- **Unknowns:** Ekran składu powstaje po merge S-08, na jego kolorach i komponentach; baza i API nie czekają.
 - **Risk:** Unikalność imion (bez względu na wielkość liter i spacje na brzegach) jest potrzebna przed terminarzem, bo późniejsza tabela rozstrzyga remisy punktowe także alfabetycznie.
-- **Status:** proposed
+- **Status:** ready
 
 ### S-03: Start turnieju i terminarz
 
@@ -155,23 +157,36 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 - **Change ID:** instant-signup
 - **PRD refs:** FR-001
 - **Prerequisites:** —
-- **Parallel with:** S-01, S-02, S-03, S-04, S-05, S-06
+- **Parallel with:** S-01, S-02, S-03, S-04, S-05, S-06, S-08
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Smoke test oczekuje dziś strony „sprawdź e-mail”, więc trzeba go zmienić razem z przepływem, inaczej CI zablokuje wdrożenie; wycinek nie wstrzymuje reszty, bo logowanie już działa.
 - **Status:** ready
 
+### S-08: Szaro-zielony wygląd
+
+- **Outcome:** organizator widzi panel w szaro-zielonym wyglądzie ze sportową czcionką z polskimi znakami, a kolejne ekrany korzystają z tych samych kolorów i wspólnych komponentów (przycisk, pole, karta).
+- **Change ID:** gray-green-theme
+- **PRD refs:** — (decyzja użytkownika 2026-12-24; zasady w `context/foundation/design.md`)
+- **Prerequisites:** S-01
+- **Parallel with:** S-02, S-07
+- **Blockers:** —
+- **Unknowns:** —
+- **Risk:** Przebudowa wszystkich ekranów naraz zabrałaby czas głównej ścieżce. Wycinek obejmuje kolory, czcionki, wspólne komponenty, górny pasek i panel. Stronę turnieju zmienia S-02, ekrany logowania S-07.
+- **Status:** ready
+
 ## Backlog Handoff
 
-| Roadmap ID | Change ID                   | Suggested issue title                        | Ready for `/10x-plan` | Notes                               |
-| ---------- | --------------------------- | -------------------------------------------- | --------------------- | ----------------------------------- |
-| S-01       | own-tournaments             | Tworzenie i lista własnych turniejów         | yes                   | Uruchom `/10x-plan own-tournaments` |
-| S-02       | tournament-participants     | Skład turnieju przed startem                 | no                    | Czeka na S-01                       |
-| S-03       | start-tournament-schedule   | Start turnieju i terminarz każdy z każdym    | no                    | Czeka na S-02                       |
-| S-04       | first-result-live-standings | Zapis wyniku i tabela przeliczana na bieżąco | no                    | Czeka na S-03                       |
-| S-05       | correct-and-clear-results   | Korekta i czyszczenie wyniku                 | no                    | Czeka na S-04                       |
-| S-06       | delete-tournament           | Usuwanie turnieju z potwierdzeniem           | no                    | Czeka na S-03                       |
-| S-07       | instant-signup              | Rejestracja z natychmiastowym zalogowaniem   | yes                   | Uruchom `/10x-plan instant-signup`  |
+| Roadmap ID | Change ID                   | Suggested issue title                        | Ready for `/10x-plan` | Notes                                       |
+| ---------- | --------------------------- | -------------------------------------------- | --------------------- | ------------------------------------------- |
+| S-01       | own-tournaments             | Tworzenie i lista własnych turniejów         | yes                   | Uruchom `/10x-plan own-tournaments`         |
+| S-02       | tournament-participants     | Skład turnieju przed startem                 | yes                   | Uruchom `/10x-plan tournament-participants` |
+| S-03       | start-tournament-schedule   | Start turnieju i terminarz każdy z każdym    | no                    | Czeka na S-02                               |
+| S-04       | first-result-live-standings | Zapis wyniku i tabela przeliczana na bieżąco | no                    | Czeka na S-03                               |
+| S-05       | correct-and-clear-results   | Korekta i czyszczenie wyniku                 | no                    | Czeka na S-04                               |
+| S-06       | delete-tournament           | Usuwanie turnieju z potwierdzeniem           | no                    | Czeka na S-03                               |
+| S-07       | instant-signup              | Rejestracja z natychmiastowym zalogowaniem   | yes                   | Uruchom `/10x-plan instant-signup`          |
+| S-08       | gray-green-theme            | Szaro-zielony wygląd i sportowa czcionka     | yes                   | Uruchom `/10x-ui dashboard`                 |
 
 Wymaganie wspólne dla każdego wycinka z ekranem (PRD, Non-Functional Requirements): obsługa na telefonie bez poziomego przewijania i trwałość potwierdzonego zapisu.
 
@@ -181,6 +196,7 @@ Brak otwartych pytań. Rozstrzygnięte przez użytkownika 2026-12-23:
 
 - **Migracje produkcyjnej bazy idą przez CI/CD.** Po merge do `master` pipeline nakłada nowe migracje, a dopiero potem wdraża aplikację; nieudana migracja zatrzymuje wdrożenie. Dziś pipeline tego nie robi, więc krok dodaje S-01 (pierwszy wycinek z tabelami). Przed merge S-01 użytkownik dodaje w GitHubie sekrety dostępu do bazy. Zmiany powinny być addytywne (nowe tabele), bo cofnięcie wersji aplikacji nie cofa migracji.
 - **Interfejs jest w całości po polsku.** S-01 zastępuje stronę główną startera polską i tłumaczy panel; S-07 tłumaczy ekrany logowania i rejestracji wraz z komunikatami. Nowe ekrany od razu powstają po polsku.
+- **Praca idzie dwoma torami (decyzja z 2026-12-24).** Tor A prowadzi S-02 i dalsze wycinki przebiegu turnieju, tor B zaczyna od S-08. S-08 trafia na `master` przed ekranem składu z S-02.
 
 ## Parked
 
