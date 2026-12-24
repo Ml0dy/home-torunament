@@ -1,6 +1,6 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { z } from "astro/zod";
-import { PARTICIPANT_NAME_MAX_LENGTH, PARTICIPANTS_MAX } from "@/lib/participant-rules";
+import { PARTICIPANT_NAME_MAX_LENGTH, PARTICIPANTS_MAX, PARTICIPANTS_MIN } from "@/lib/participant-rules";
 import type { Participant } from "@/types";
 
 // As in tournaments.ts, queries never filter by owner: row level security isolates accounts.
@@ -36,6 +36,9 @@ const ERRORS = {
   "not-found": { status: 404, message: "Nie znaleziono turnieju lub uczestnika." },
   duplicate: { status: 409, message: "To imię jest już w składzie. Dodaj np. inicjał nazwiska." },
   "limit-reached": { status: 409, message: `Skład jest pełny: najwyżej ${PARTICIPANTS_MAX} uczestników.` },
+  "too-few": { status: 409, message: `Turniej wymaga co najmniej ${PARTICIPANTS_MIN} uczestników.` },
+  "roster-changed": { status: 409, message: "Skład zmienił się w międzyczasie. Odśwież stronę." },
+  "tournament-started": { status: 409, message: "Turniej już trwa, więc składu nie można zmienić." },
   "save-failed": { status: 500, message: "Nie udało się zapisać zmiany. Spróbuj ponownie." },
 } as const;
 
@@ -69,6 +72,7 @@ function toParticipantError(action: string, error: PostgrestError): ParticipantE
   if (error.code === "23505") return "duplicate";
   if (error.code === "23503") return "not-found"; // The tournament was deleted while the participant was being added.
   if (error.message === "participants_limit_reached") return "limit-reached";
+  if (error.message === "tournament_already_started") return "tournament-started";
   // The insert policy rejected someone else's or a missing tournament. A missing grant has the same code, but is a bug.
   if (error.code === "42501" && error.message.includes("row-level security policy")) return "not-found";
   return fail(action, error);
@@ -129,14 +133,14 @@ export async function renameParticipant(
   return data ? { participant: data } : { error: "not-found" };
 }
 
-/** Returns false when there is no such participant in the signed-in organizer's tournament. */
+/** Returns null on success. */
 export async function removeParticipant(
   supabase: SupabaseClient,
   tournamentId: string | undefined,
   participantId: string | undefined,
-): Promise<boolean> {
+): Promise<ParticipantError | null> {
   const ids = z.tuple([idSchema, idSchema]).safeParse([tournamentId, participantId]);
-  if (!ids.success) return false;
+  if (!ids.success) return "not-found";
 
   const { data, error } = await supabase
     .from("participants")
@@ -144,6 +148,6 @@ export async function removeParticipant(
     .eq("tournament_id", ids.data[0])
     .eq("id", ids.data[1])
     .select("id");
-  if (error) fail("remove", error);
-  return data.length > 0;
+  if (error) return toParticipantError("remove", error);
+  return data.length > 0 ? null : "not-found";
 }

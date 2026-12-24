@@ -2,16 +2,20 @@
 import { CircleAlert } from "lucide-react";
 import Topbar from "@/components/Topbar.astro";
 import ParticipantsEditor from "@/components/tournaments/ParticipantsEditor";
+import Schedule from "@/components/tournaments/Schedule.astro";
 import Card from "@/components/ui/Card.astro";
 import Layout from "@/layouts/Layout.astro";
 import { formatDateTime } from "@/lib/format-date";
+import { listMatches } from "@/lib/services/matches";
 import { listParticipants } from "@/lib/services/participants";
 import { findTournament } from "@/lib/services/tournaments";
-import type { Participant, Tournament } from "@/types";
+import type { Match, Participant, Tournament } from "@/types";
 
 let tournament: Tournament | null = null;
 /** Null means that loading failed. */
 let participants: Participant[] | null = null;
+/** Null before the start, and when loading failed. */
+let matches: Match[] | null = null;
 // One message for missing, foreign and malformed ids, so the page never reveals that someone else's tournament exists.
 let problem = {
   title: "Nie znaleziono turnieju",
@@ -22,8 +26,14 @@ const { supabase } = Astro.locals;
 try {
   if (!supabase) throw new Error("Supabase is not configured");
   tournament = await findTournament(supabase, Astro.params.id);
-  if (tournament) participants = await listParticipants(supabase, tournament.id).catch(() => null);
-  else Astro.response.status = 404;
+  if (tournament) {
+    [participants, matches] = await Promise.all([
+      listParticipants(supabase, tournament.id).catch(() => null),
+      tournament.startedAt ? listMatches(supabase, tournament.id).catch(() => null) : null,
+    ]);
+  } else {
+    Astro.response.status = 404;
+  }
 } catch {
   Astro.response.status = 500;
   problem = {
@@ -31,6 +41,7 @@ try {
     description: "Odśwież stronę albo spróbuj za chwilę.",
   };
 }
+const isLoaded = participants !== null && (matches !== null || !tournament?.startedAt);
 ---
 
 <Layout title={tournament?.name ?? problem.title}>
@@ -59,16 +70,17 @@ try {
           )}
         </div>
 
-        {tournament && participants && (
+        {tournament && participants && matches && <Schedule participants={participants} matches={matches} />}
+        {tournament && participants && !tournament.startedAt && (
           <Card>
             <ParticipantsEditor client:load tournamentId={tournament.id} initialParticipants={participants} />
           </Card>
         )}
-        {tournament && !participants && (
+        {tournament && !isLoaded && (
           <Card class="border-destructive p-4">
             <p role="alert" class="text-destructive flex items-center gap-2">
               <CircleAlert className="size-5 shrink-0" aria-hidden="true" />
-              Nie udało się wczytać uczestników. Odśwież stronę.
+              Nie udało się wczytać {tournament.startedAt ? "terminarza" : "uczestników"}. Odśwież stronę.
             </p>
           </Card>
         )}
@@ -78,7 +90,7 @@ try {
 </Layout>
 
 <script>
-  // After "back" the browser can restore the page as it was, with an outdated roster.
+  // After "back" the browser can restore the page as it was, with an outdated roster or without the schedule.
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) window.location.reload();
   });

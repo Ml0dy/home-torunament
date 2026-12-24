@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { PARTICIPANTS_MAX } from "@/lib/participant-rules";
 import type { Participant } from "@/types";
 
@@ -7,6 +7,9 @@ export type SaveResult = { ok: true; count: number } | { ok: false; message: str
 type Answer<T> = { ok: true; data: T } | { ok: false; message: string; code?: string };
 
 const CONNECTION_ERROR = "Brak połączenia. Sprawdź internet i spróbuj ponownie.";
+/** The start was refused, because the roster shown here is outdated: the button needs enough participants. */
+const OUTDATED_ROSTER = ["roster-changed", "too-few"];
+const ROSTER_CHANGED = "Skład zmienił się w międzyczasie. Sprawdź go i rozpocznij turniej ponownie.";
 const UNKNOWN_ERROR = "Nie udało się zapisać zmiany. Spróbuj ponownie.";
 
 /** Never settles, so nothing else happens on the page until the browser leaves it. */
@@ -21,12 +24,12 @@ function reloadPage() {
   });
 }
 
-async function send<T>(url: string, method: string, name?: string): Promise<Answer<T>> {
+async function send<T>(url: string, method: string, payload?: object): Promise<Answer<T>> {
   try {
     const response = await fetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: name === undefined ? undefined : JSON.stringify({ name }),
+      body: payload && JSON.stringify(payload),
     });
 
     // Signed out, or the roster changed on another device: only a new page can show the truth.
@@ -39,6 +42,8 @@ async function send<T>(url: string, method: string, name?: string): Promise<Answ
 
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { error?: string; message?: string } | null;
+      // Started on another device: the new page shows the schedule.
+      if (body?.error === "tournament-started") return await reloadPage();
       return { ok: false, message: body?.message ?? UNKNOWN_ERROR, code: body?.error };
     }
     // Reading the body can fail too, when the connection drops halfway.
@@ -53,12 +58,33 @@ function sameName(a: string, b: string) {
   return normalize(a) === normalize(b);
 }
 
+let refusedStart: boolean | undefined;
+
+/** Read once per page load, so the next reload no longer shows the message. */
+function takeRefusedStart(key: string) {
+  if (refusedStart === undefined) {
+    refusedStart = sessionStorage.getItem(key) !== null;
+    sessionStorage.removeItem(key);
+  }
+  return refusedStart;
+}
+
+const subscribeToNothing = () => () => undefined;
+
 /** Keeps the roster shown on the page in step with what the server has confirmed. */
 export function useParticipants(tournamentId: string, initial: Participant[]) {
   const [participants, setParticipants] = useState(initial);
   // The newest list, also for operations that started before the last render.
   const latest = useRef(initial);
-  const url = `/api/tournaments/${tournamentId}/participants`;
+  const tournamentUrl = `/api/tournaments/${tournamentId}`;
+  const url = `${tournamentUrl}/participants`;
+  const noticeKey = `roster-changed:${tournamentId}`;
+  /** Why the last start was refused, carried over the reload that followed. */
+  const notice = useSyncExternalStore(
+    subscribeToNothing,
+    () => (takeRefusedStart(noticeKey) ? ROSTER_CHANGED : null),
+    () => null,
+  );
 
   function update(next: Participant[]): SaveResult {
     latest.current = next;
@@ -78,13 +104,13 @@ export function useParticipants(tournamentId: string, initial: Participant[]) {
   }
 
   async function add(name: string): Promise<SaveResult> {
-    const answer = await send<Participant>(url, "POST", name);
+    const answer = await send<Participant>(url, "POST", { name });
     if (!answer.ok) return refuse(answer, name);
     return update([...latest.current, answer.data]);
   }
 
   async function rename(id: string, name: string): Promise<SaveResult> {
-    const answer = await send<Participant>(`${url}/${id}`, "PATCH", name);
+    const answer = await send<Participant>(`${url}/${id}`, "PATCH", { name });
     if (!answer.ok) return refuse(answer, name, id);
     return update(latest.current.map((participant) => (participant.id === id ? answer.data : participant)));
   }
@@ -95,5 +121,22 @@ export function useParticipants(tournamentId: string, initial: Participant[]) {
     return update(latest.current.filter((participant) => participant.id !== id));
   }
 
-  return { participants, add, rename, remove };
+  /**
+   * Sends the ids shown on the page, so nobody starts a tournament with other people than they have seen.
+   * Names are not compared: a rename made on another device a moment earlier goes unnoticed.
+   */
+  async function start(): Promise<SaveResult> {
+    const participantIds = latest.current.map((participant) => participant.id);
+    const answer = await send<undefined>(`${tournamentUrl}/start`, "POST", { participantIds });
+    if (!answer.ok) {
+      if (!answer.code || !OUTDATED_ROSTER.includes(answer.code)) return { ok: false, message: answer.message };
+      sessionStorage.setItem(noticeKey, "1");
+      return reloadPage();
+    }
+    // The server renders the schedule; show it from the top.
+    window.scrollTo(0, 0);
+    return reloadPage();
+  }
+
+  return { participants, add, rename, remove, start, notice };
 }

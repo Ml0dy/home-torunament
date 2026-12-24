@@ -23,8 +23,8 @@ export const DELETE: APIRoute = async ({ locals, params }) => {
   if (!supabase || !user) return errorResponse("unauthorized");
 
   try {
-    const removed = await removeParticipant(supabase, params.id, params.participantId);
-    return removed ? new Response(null, { status: 204 }) : errorResponse("not-found");
+    const error = await removeParticipant(supabase, params.id, params.participantId);
+    return error ? errorResponse(error) : new Response(null, { status: 204 });
   } catch {
     return errorResponse("save-failed");
   }

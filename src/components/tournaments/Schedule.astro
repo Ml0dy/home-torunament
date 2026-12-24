@@ -1,0 +1,57 @@
+---
+import Card from "@/components/ui/Card.astro";
+import { findPausing, type Pairing } from "@/lib/services/schedule";
+import type { Match, Participant } from "@/types";
+
+interface Props {
+  participants: Participant[];
+  /** In playing order. */
+  matches: Match[];
+}
+
+const { participants, matches } = Astro.props;
+
+const names = new Map(participants.map(({ id, name }) => [id, name]));
+const ids = [...names.keys()];
+const rounds = [...new Set(matches.map(({ round }) => round))].map((number) => {
+  const roundMatches = matches.filter(({ round }) => round === number);
+  const pausing = findPausing(
+    ids,
+    roundMatches.map(({ firstId, secondId }): Pairing => [firstId, secondId]),
+  );
+  return { number, matches: roundMatches, pausing: pausing && names.get(pausing) };
+});
+---
+
+<section aria-labelledby="schedule-heading" class="space-y-4">
+  <div>
+    <h2 id="schedule-heading" class="text-xl font-semibold">
+      Terminarz
+    </h2>
+    <p class="text-muted-foreground text-sm tabular-nums">
+      Uczestnicy: {participants.length} · Mecze: {matches.length} · Kolejki: {rounds.length}
+    </p>
+  </div>
+
+  {rounds.map((round) => (
+    <Card>
+      <h3 class="border-border border-b px-4 py-3 text-lg font-semibold tabular-nums sm:px-6">
+        Kolejka {round.number}
+      </h3>
+      <ol class="divide-border divide-y">
+        {round.matches.map((match) => (
+          <li class="flex items-center gap-3 px-4 py-3 font-medium sm:px-6">
+            <span class="min-w-0 flex-1 text-right wrap-anywhere">{names.get(match.firstId)}</span>
+            <span class="text-muted-foreground shrink-0">–</span>
+            <span class="min-w-0 flex-1 wrap-anywhere">{names.get(match.secondId)}</span>
+          </li>
+        ))}
+      </ol>
+      {round.pausing && (
+        <p class="text-muted-foreground border-border border-t px-4 py-3 text-center text-sm wrap-anywhere sm:px-6">
+          Pauzuje: {round.pausing}
+        </p>
+      )}
+    </Card>
+  ))}
+</section>

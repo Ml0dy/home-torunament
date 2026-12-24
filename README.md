@@ -56,6 +56,7 @@ npm run dev
 - `npm run lint:fix` - Auto-fix ESLint issues
 - `npm run format` - Run Prettier
 - `npm run smoke` - Smoke test the auth and tournament flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
+- `npm run test:schedule` - Test the schedule rules for every number of players from 3 to 16; needs no database or server
 - `npm run test:rls` - Test account isolation directly in the local database (see [Database migrations](#database-migrations))
 
 ## Project Structure
@@ -214,7 +215,7 @@ Hosted Supabase rejects `example.com` addresses, so set `SMOKE_EMAIL` when testi
 BASE_URL=https://home-tournament.jakubwosiak99.workers.dev SMOKE_EMAIL=smoke@home-tournament.jakubwosiak99.workers.dev npm run smoke
 ```
 
-Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smoke+smoke-<timestamp>-b@…`, and one tournament. Delete the accounts in Supabase under Authentication → Users; the tournament goes with its owner.
+Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smoke+smoke-<timestamp>-b@…`, and two tournaments. Delete the accounts in Supabase under Authentication → Users; the tournaments go with their owner.
 
 > **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
 
@@ -222,7 +223,7 @@ Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smok
 
 GitHub Actions runs `ci` and `smoke` on every push and PR to `master`, and `deploy` only on pushes to `master`:
 
-- **ci** — migration history check (pull requests only), lint, `astro check` and build. The build needs no Supabase secrets; it only warns that they are missing.
+- **ci** — migration history check (pull requests only), lint, `astro check`, the schedule test and build. The build needs no Supabase secrets; it only warns that they are missing.
 - **smoke** — starts a local Supabase via the Supabase CLI, runs `npm run test:rls`, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
 - **deploy** — after both jobs pass, builds, applies database migrations, runs `wrangler deploy` and checks that production responds. One deploy runs at a time.
 

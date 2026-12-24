@@ -1,5 +1,5 @@
 // Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together,
-// and that one account never sees or changes another account's tournaments and participants.
+// and that one account never sees or changes another account's tournaments, participants and schedules.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
@@ -71,6 +71,16 @@ const rename = (session, name, { tournament = tournamentPath, id = participantId
   session(`/api${tournament}/participants/${id}`, { method: "PATCH", json: { name } });
 const remove = (session, { tournament = tournamentPath, id = participantId } = {}) =>
   session(`/api${tournament}/participants/${id}`, { method: "DELETE" });
+const start = (session, participantIds, tournament = startedPath) =>
+  session(`/api${tournament}/start`, { method: "POST", json: { participantIds } });
+
+// A separate tournament with 5 participants for the start.
+let startedPath = "";
+const playerIds = [];
+let schedule = "";
+const extractSchedule = (body) => body.slice(body.indexOf("schedule-heading"), body.indexOf("</main>"));
+const alreadyStarted = { status: 409, includes: "tournament-started" };
+
 const notFound = { status: 404, body: () => foreignApiBody };
 
 const steps = [
@@ -291,6 +301,103 @@ const steps = [
     () => otherAccount(tournamentPath),
     { status: 404, body: () => foreignBody },
   ],
+  [
+    "owner creates a tournament with 2 participants",
+    async () => {
+      startedPath = (await post(request, "/api/tournaments", { name: `Start ${runId}` })).location;
+      let response;
+      for (const name of ["Ala", "Olek"]) {
+        response = await add(request, name, startedPath);
+        playerIds.push(JSON.parse(response.body).id);
+      }
+      return response;
+    },
+    { status: 201 },
+  ],
+  ["start with 2 participants is rejected", () => start(request, playerIds), { status: 409, includes: "too-few" }],
+  [
+    "roster grows to 5 participants",
+    async () => {
+      let response;
+      for (const name of ["Żaneta", "Łukasz", "Ewa"]) {
+        response = await add(request, name, startedPath);
+        playerIds.push(JSON.parse(response.body).id);
+      }
+      return response;
+    },
+    { status: 201 },
+  ],
+  [
+    "start with an outdated roster is rejected",
+    () => start(request, playerIds.slice(1)),
+    { status: 409, includes: "roster-changed" },
+  ],
+  ["start without a roster is rejected", () => start(request), { status: 400, includes: "invalid-request" }],
+  [
+    "start with a repeated participant is rejected",
+    () => start(request, [...playerIds, playerIds[0]]),
+    { status: 400, includes: "invalid-request" },
+  ],
+  ["second account cannot start the tournament", () => start(otherAccount, playerIds), notFound],
+  [
+    "starting a missing tournament looks the same",
+    () => start(request, playerIds, `/tournaments/${MISSING_ID}`),
+    notFound,
+  ],
+  ["starting a malformed address looks the same", () => start(request, playerIds, "/tournaments/not-an-id"), notFound],
+  ["anonymous user cannot start the tournament", () => start(anonymous, playerIds), { status: 401 }],
+  [
+    "rejected starts leave the roster open",
+    () => request(startedPath),
+    { status: 200, includes: "Usuń: Ewa", excludes: "Terminarz" },
+  ],
+  ["dashboard has no label before the start", () => request("/dashboard"), { status: 200, excludes: "W trakcie" }],
+  ["owner starts the tournament", () => start(request, playerIds), { status: 204 }],
+  [
+    "schedule replaces the roster editor",
+    async () => {
+      const response = await request(startedPath);
+      schedule = extractSchedule(response.body);
+      return response;
+    },
+    { status: 200, includes: "Uczestnicy: 5 · Mecze: 10 · Kolejki: 5", excludes: "Usuń: Ewa" },
+  ],
+  [
+    "schedule lists 10 matches and everyone pauses once",
+    () => {
+      const pausing = [...schedule.matchAll(/Pauzuje: ([^\s<]+)/g)].map(([, name]) => name).sort();
+      const matches = schedule.match(/<li/g)?.length;
+      return { status: 200, location: "", body: `${matches} ${pausing.join(" ")}` };
+    },
+    { status: 200, body: () => ["Ala", "Ewa", "Olek", "Łukasz", "Żaneta"].sort().join(" ").replace(/^/, "10 ") },
+  ],
+  ["started tournament cannot be started again", () => start(request, playerIds), alreadyStarted],
+  ["after the start nobody can be added", () => add(request, "Spóźniony", startedPath), alreadyStarted],
+  [
+    "after the start nobody can be renamed",
+    () => rename(request, "Inny", { tournament: startedPath, id: playerIds[0] }),
+    alreadyStarted,
+  ],
+  [
+    "after the start nobody can be deleted",
+    () => remove(request, { tournament: startedPath, id: playerIds[0] }),
+    alreadyStarted,
+  ],
+  ["dashboard labels the started tournament", () => request("/dashboard"), { status: 200, includes: "W trakcie" }],
+  [
+    "another device shows the same schedule",
+    async () => {
+      const response = await otherDevice(startedPath);
+      return { ...response, body: extractSchedule(response.body) };
+    },
+    { status: 200, body: () => schedule },
+  ],
+  [
+    "second account gets the same 404 for the started tournament",
+    () => otherAccount(startedPath),
+    { status: 404, body: () => foreignBody },
+  ],
+  ["second account cannot start it again either", () => start(otherAccount, playerIds), notFound],
   ["signout clears session", () => post(request, "/api/auth/signout"), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
   [
