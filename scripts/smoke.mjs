@@ -101,6 +101,7 @@ const steps = [
     () => anonymous("/auth/signup?error=account-exists"),
     { status: 200, includes: "Konto z tym adresem już istnieje." },
   ],
+  ["signin page is in Polish", () => anonymous("/auth/signin"), { status: 200, includes: "Nie masz jeszcze konta?" }],
   [
     "signin never shows text from the address",
     () => anonymous(`/auth/signin?error=${INJECTED_TEXT}`),

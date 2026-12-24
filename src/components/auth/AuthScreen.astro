@@ -1,0 +1,44 @@
+---
+import AuthForm from "@/components/auth/AuthForm";
+import Card from "@/components/ui/Card.astro";
+import Layout from "@/layouts/Layout.astro";
+import { toKnownAuthError, type AuthMode } from "@/lib/auth-rules";
+
+interface Props {
+  mode: AuthMode;
+}
+
+const { mode } = Astro.props;
+const errorCode = toKnownAuthError(Astro.url.searchParams.get("error"));
+const link =
+  "focus-visible:ring-ring inline-flex h-11 items-center rounded-lg outline-none hover:underline focus-visible:ring-2";
+
+const texts = {
+  signin: {
+    title: "Zaloguj się",
+    question: "Nie masz jeszcze konta?",
+    other: { href: "/auth/signup", label: "Załóż konto" },
+  },
+  signup: { title: "Załóż konto", question: "Masz już konto?", other: { href: "/auth/signin", label: "Zaloguj się" } },
+}[mode];
+---
+
+<Layout title={texts.title}>
+  <div class="bg-background flex min-h-screen flex-col items-center justify-center p-4">
+    <a href="/" class:list={[link, "font-heading mb-4 text-xl font-bold"]}>
+      Domowy Turniej
+    </a>
+    <main class="w-full max-w-sm">
+      <Card class="p-4 sm:p-6">
+        <h1 class="mb-4 text-3xl font-bold">{texts.title}</h1>
+        <AuthForm mode={mode} errorCode={errorCode} client:load />
+        <p class="text-muted-foreground mt-4 flex flex-wrap items-center justify-center gap-x-2 text-sm">
+          {texts.question}
+          <a href={texts.other.href} class:list={[link, "text-primary font-medium"]}>
+            {texts.other.label}
+          </a>
+        </p>
+      </Card>
+    </main>
+  </div>
+</Layout>

@@ -42,8 +42,8 @@ Paths below that do not exist yet are target locations; create them on first use
 
 - Astro components for static markup; React only for interactive islands, with hooks in `src/components/hooks/`.
 - Merge Tailwind classes with `cn()` from `@/lib/utils`.
-- Every new or changed view follows `context/foundation/design.md` (gray surfaces, green accent, Barlow fonts): colors only through the role tokens in `src/styles/global.css`, never palette classes or hex values. Do not copy the old navy and purple styles.
-- ESLint rejects palette classes, hex values and sizes like `p-[13px]` in `src/**/*.{astro,tsx}`. It does not see `<style>` blocks, so do not put colors there. When you restyle an old view, remove it from the exceptions in `designConfig` (`eslint.config.js`); never add one.
+- Every new or changed view follows `context/foundation/design.md` (gray surfaces, green accent, Barlow fonts): colors only through the role tokens in `src/styles/global.css`, never palette classes or hex values.
+- ESLint rejects palette classes, hex values and sizes like `p-[13px]` in `src/**/*.{astro,tsx}`. It does not see `<style>` blocks, so do not put colors there. The rule (`designConfig` in `eslint.config.js`) has no exceptions; never add one.
 - Check `src/components/ui/` before creating a component; add a missing one with `npx shadcn add <name>`, then import `cn` from `@/lib/utils` and drop the `cn` package if the generator added it. In Astro files use `buttonVariants()` on a native `<button>` or `<a>` instead of `<Button>`, because Astro wraps children of React components in an extra element.
 - `/dev/ui` (dev server only, `src/dev/ui.astro`) shows the components in every state. Add new shared components and states there.
 - API routes: uppercase `GET`/`POST` exports, Zod input validation, `export const prerender = false`.

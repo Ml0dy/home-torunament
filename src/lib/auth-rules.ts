@@ -4,7 +4,7 @@ export const PASSWORD_MIN_LENGTH = 6;
 /** Supabase limit. A Polish letter takes two bytes. */
 export const PASSWORD_MAX_BYTES = 72;
 
-const AUTH_ERROR_MESSAGES = {
+export const AUTH_ERROR_MESSAGES = {
   "email-empty": "Podaj adres e-mail.",
   "email-invalid": "Podaj poprawny adres e-mail, np. jan@example.com.",
   "password-empty": "Podaj hasło.",
@@ -22,6 +22,17 @@ const AUTH_ERROR_MESSAGES = {
 export type AuthErrorCode = keyof typeof AUTH_ERROR_MESSAGES;
 
 /** Returns null for codes the app never produces, so text from the URL is never shown. */
-export function getAuthErrorMessage(code: string | null) {
-  return code !== null && Object.hasOwn(AUTH_ERROR_MESSAGES, code) ? AUTH_ERROR_MESSAGES[code as AuthErrorCode] : null;
+export function toKnownAuthError(code: string | null): AuthErrorCode | null {
+  return code !== null && Object.hasOwn(AUTH_ERROR_MESSAGES, code) ? (code as AuthErrorCode) : null;
+}
+
+export type AuthMode = "signin" | "signup";
+
+/** Quick check before sending; the server repeats it with stricter rules. */
+export function findCredentialsError(mode: AuthMode, email: string, password: string): AuthErrorCode | null {
+  if (!email.trim()) return "email-empty";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "email-invalid";
+  if (!password) return "password-empty";
+  if (mode === "signup" && password.length < PASSWORD_MIN_LENGTH) return "password-too-short";
+  return null;
 }

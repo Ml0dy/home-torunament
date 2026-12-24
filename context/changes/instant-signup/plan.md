@@ -257,27 +257,27 @@ Oba ekrany dostają polskie teksty i wspólne komponenty, a stare style znikają
 
 #### Automated
 
-- [x] 1.1 Lint, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build`
-- [x] 1.2 Smoke z nowymi krokami przechodzi na podglądzie produkcyjnym: `npm run smoke`
-- [x] 1.3 W `src/`, `scripts/` i `README.md` nie ma odwołań do `confirm-email` poza krokiem smoke
+- [x] 1.1 Lint, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build` — 26e1c24
+- [x] 1.2 Smoke z nowymi krokami przechodzi na podglądzie produkcyjnym: `npm run smoke` — 26e1c24
+- [x] 1.3 W `src/`, `scripts/` i `README.md` nie ma odwołań do `confirm-email` poza krokiem smoke — 26e1c24
 
 #### Manual
 
-- [x] 1.4 Założenie konta w przeglądarce prowadzi prosto do pustego panelu
-- [x] 1.5 „Wstecz” po rejestracji nie pokazuje ponownie formularza
+- [x] 1.4 Założenie konta w przeglądarce prowadzi prosto do pustego panelu — 26e1c24
+- [x] 1.5 „Wstecz” po rejestracji nie pokazuje ponownie formularza — 26e1c24
 
 ### Phase 2: Ekrany
 
 #### Automated
 
-- [ ] 2.1 Lint bez wyjątków dla ekranów logowania, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build`
-- [ ] 2.2 Smoke przechodzi na podglądzie produkcyjnym: `npm run smoke`
-- [ ] 2.3 W `src/` nie ma `bg-cosmic`, a w `designConfig` nie ma `ignores`
-- [ ] 2.4 Zrzuty obu ekranów są w `context/changes/instant-signup/screenshots/`
+- [x] 2.1 Lint bez wyjątków dla ekranów logowania, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build`
+- [x] 2.2 Smoke przechodzi na podglądzie produkcyjnym: `npm run smoke`
+- [x] 2.3 W `src/` nie ma `bg-cosmic`, a w `designConfig` nie ma `ignores`
+- [x] 2.4 Zrzuty obu ekranów są w `context/changes/instant-signup/screenshots/`
 
 #### Manual
 
-- [ ] 2.5 Oba ekrany są czytelne i wygodne na laptopie i telefonie, bez poziomego przewijania
-- [ ] 2.6 Po złym haśle e-mail zostaje, a po zajętym adresie link prowadzi do logowania
-- [ ] 2.7 Klawiszem Tab da się przejść cały formularz, a fokus jest widoczny
-- [ ] 2.8 „Wstecz” po zalogowaniu nie pokazuje formularza ani starego błędu
+- [x] 2.5 Oba ekrany są czytelne i wygodne na laptopie i telefonie, bez poziomego przewijania
+- [x] 2.6 Po złym haśle e-mail zostaje, a po zajętym adresie link prowadzi do logowania
+- [x] 2.7 Klawiszem Tab da się przejść cały formularz, a fokus jest widoczny
+- [x] 2.8 „Wstecz” po zalogowaniu nie pokazuje formularza ani starego błędu
