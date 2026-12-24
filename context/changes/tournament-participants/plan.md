@@ -210,19 +210,19 @@ Migracja tylko dodaje tabelę, więc obecna wersja aplikacji działa z nią bez 
 
 #### Automated
 
-- [x] 1.1 Migracja nakłada się na lokalną bazę: `npx supabase migration up`
-- [x] 1.2 Kontrola historii migracji przechodzi: `npm run check:migrations -- origin/master`
-- [x] 1.3 Test izolacji przechodzi: `npm run test:rls`
-- [x] 1.4 Test izolacji wykrywa celowo osłabione polityki i limit w lokalnej bazie, po czym reguły są przywrócone
-- [x] 1.5 Lint, typy, build i dotychczasowy smoke test przechodzą
+- [x] 1.1 Migracja nakłada się na lokalną bazę: `npx supabase migration up` — daf9475
+- [x] 1.2 Kontrola historii migracji przechodzi: `npm run check:migrations -- origin/master` — daf9475
+- [x] 1.3 Test izolacji przechodzi: `npm run test:rls` — daf9475
+- [x] 1.4 Test izolacji wykrywa celowo osłabione polityki i limit w lokalnej bazie, po czym reguły są przywrócone — daf9475
+- [x] 1.5 Lint, typy, build i dotychczasowy smoke test przechodzą — daf9475
 
 ### Phase 2: Logika i API
 
 #### Automated
 
-- [ ] 2.1 Lint, typy i build przechodzą
-- [ ] 2.2 Test izolacji przechodzi: `npm run test:rls`
-- [ ] 2.3 Rozszerzony smoke test przechodzi na podglądzie produkcyjnego buildu: `npm run smoke`
+- [x] 2.1 Lint, typy i build przechodzą
+- [x] 2.2 Test izolacji przechodzi: `npm run test:rls`
+- [x] 2.3 Rozszerzony smoke test przechodzi na podglądzie produkcyjnego buildu: `npm run smoke`
 
 ### Phase 3: Ekran składu
 

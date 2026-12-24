@@ -1,5 +1,5 @@
 // Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together,
-// and that one account never sees another account's tournaments.
+// and that one account never sees or changes another account's tournaments and participants.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
@@ -27,7 +27,7 @@ function createSession() {
     }
   }
 
-  return async function request(path, { method = "GET", form } = {}) {
+  return async function request(path, { method = "GET", form, json } = {}) {
     const response = await fetch(BASE_URL + path, {
       method,
       redirect: "manual",
@@ -35,8 +35,9 @@ function createSession() {
         Cookie: [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; "),
         Origin: BASE_URL,
         ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+        ...(json ? { "Content-Type": "application/json" } : {}),
       },
-      body: form ? new URLSearchParams(form).toString() : undefined,
+      body: form ? new URLSearchParams(form).toString() : json && JSON.stringify(json),
     });
     storeCookies(response);
     return {
@@ -57,6 +58,18 @@ const NOT_FOUND = "Nie znaleziono turnieju";
 const EMPTY_LIST = "Nie masz jeszcze turniejów";
 let tournamentPath = "";
 let foreignBody = "";
+
+// Participants API: the optional arguments point at a missing or malformed address.
+const MISSING_ID = crypto.randomUUID();
+let participantId = "";
+let foreignApiBody = "";
+const add = (session, name, tournament = tournamentPath) =>
+  session(`/api${tournament}/participants`, { method: "POST", json: { name } });
+const rename = (session, name, { tournament = tournamentPath, id = participantId } = {}) =>
+  session(`/api${tournament}/participants/${id}`, { method: "PATCH", json: { name } });
+const remove = (session, { tournament = tournamentPath, id = participantId } = {}) =>
+  session(`/api${tournament}/participants/${id}`, { method: "DELETE" });
+const notFound = { status: 404, body: () => foreignApiBody };
 
 const steps = [
   ["home renders in Polish", () => request("/"), { status: 200, includes: "Załóż konto" }],
@@ -145,6 +158,75 @@ const steps = [
     () => otherAccount("/tournaments/not-an-id"),
     { status: 404, body: () => foreignBody },
   ],
+  [
+    "owner adds a participant, spaces are trimmed",
+    async () => {
+      const response = await add(request, "  Łukasz ");
+      if (response.status === 201) participantId = JSON.parse(response.body).id;
+      return response;
+    },
+    { status: 201, includes: '"name":"Łukasz"' },
+  ],
+  [
+    "duplicate participant is rejected",
+    () => add(request, " ŁUKASZ\u00a0"),
+    { status: 409, includes: "To imię jest już w składzie" },
+  ],
+  ["blank participant name is rejected", () => add(request, "  "), { status: 400, includes: "Podaj imię" }],
+  [
+    "too long participant name is rejected",
+    () => add(request, "x".repeat(31)),
+    { status: 400, includes: "najwyżej 30 znaków" },
+  ],
+  ["request without a name is rejected", () => add(request), { status: 400, includes: "invalid-request" }],
+  [
+    "owner renames the participant, both spellings of Ż are the same",
+    () => rename(request, "Żaneta".normalize("NFD")),
+    { status: 200, includes: '"name":"Żaneta"' },
+  ],
+  [
+    "roster accepts 16 participants",
+    async () => {
+      let response;
+      for (let i = 2; i <= 16; i++) response = await add(request, `Gracz ${i}`);
+      return response;
+    },
+    { status: 201, includes: "Gracz 16" },
+  ],
+  ["17th participant is rejected", () => add(request, "Gracz 17"), { status: 409, includes: "Skład jest pełny" }],
+  ["rename to a taken name is rejected", () => rename(request, "gracz 2"), { status: 409, includes: "duplicate" }],
+  [
+    "second account cannot add to the full roster and does not learn it exists",
+    async () => {
+      const response = await add(otherAccount, "Żaneta");
+      foreignApiBody = response.body;
+      return response;
+    },
+    { status: 404, includes: "Nie znaleziono" },
+  ],
+  ["adding to a missing tournament looks the same", () => add(request, "Ala", `/tournaments/${MISSING_ID}`), notFound],
+  ["adding to a malformed address looks the same", () => add(request, "Ala", "/tournaments/not-an-id"), notFound],
+  ["second account cannot rename the participant", () => rename(otherAccount, "Przejęty"), notFound],
+  ["renaming a missing participant looks the same", () => rename(request, "Ala", { id: MISSING_ID }), notFound],
+  ["renaming a malformed address looks the same", () => rename(request, "Ala", { id: "not-an-id" }), notFound],
+  [
+    "participant cannot be renamed through another tournament",
+    () => rename(request, "Ala", { tournament: `/tournaments/${MISSING_ID}` }),
+    notFound,
+  ],
+  [
+    "participant cannot be deleted through another tournament",
+    () => remove(request, { tournament: `/tournaments/${MISSING_ID}` }),
+    notFound,
+  ],
+  ["second account cannot delete the participant", () => remove(otherAccount), notFound],
+  ["deleting a missing participant looks the same", () => remove(request, { id: MISSING_ID }), notFound],
+  ["deleting a malformed address looks the same", () => remove(request, { id: "not-an-id" }), notFound],
+  ["anonymous user cannot add a participant", () => add(anonymous, "Anonim"), { status: 401 }],
+  ["anonymous user cannot rename a participant", () => rename(anonymous, "Anonim"), { status: 401 }],
+  ["anonymous user cannot delete a participant", () => remove(anonymous), { status: 401 }],
+  ["owner deletes the participant", () => remove(request), { status: 204 }],
+  ["deleted participant is gone", () => remove(request), notFound],
   ["signout clears session", () => post(request, "/api/auth/signout"), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
 ];
