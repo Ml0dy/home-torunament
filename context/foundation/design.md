@@ -1,6 +1,6 @@
 # Konwencja wyglądu
 
-Obowiązuje każdy nowy i zmieniany ekran. Strona główna, panel, górny pasek i baner już ją stosują. Stronę turnieju zmienia S-02, a logowanie S-07; do tego czasu mają stary, granatowo-fioletowy styl, którego nie kopiujemy.
+Obowiązuje każdy nowy i zmieniany ekran. Strona główna, panel, strona turnieju, górny pasek i baner już ją stosują. Logowanie zmienia S-07; do tego czasu ma stary, granatowo-fioletowy styl, którego nie kopiujemy.
 
 ## Zasady
 

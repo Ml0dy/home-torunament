@@ -111,5 +111,132 @@ for (const [label, name] of [
 const longest = await create(a.token, { name: "x".repeat(80) });
 check("database accepts an 80-character name", longest.status === 201, longest);
 
+// --- Participants ---
+
+const PARTICIPANTS = "/rest/v1/participants";
+const UNIQUE_VIOLATION = "23505";
+const LIMIT = 16;
+const isLimitError = ({ data }) => data?.code === "P0001" && data.message === "participants_limit_reached";
+const add = (token, tournamentId, name, prefer) =>
+  request(PARTICIPANTS, { method: "POST", token, body: { tournament_id: tournamentId, name }, prefer });
+const roster = (token, tournamentId) => request(`${PARTICIPANTS}?tournament_id=eq.${tournamentId}`, { token });
+
+const added = await add(a.token, row.id, "łukasz");
+const player = added.data?.[0];
+check("A adds a participant", added.status === 201 && player?.name === "łukasz", added);
+if (!player?.id) process.exit(1); // Same as above.
+const playerPath = `${PARTICIPANTS}?id=eq.${player.id}`;
+
+const renamed = await request(playerPath, { method: "PATCH", token: a.token, body: { name: "Łukasz" } });
+check("A changes only the letter case of a name", renamed.data?.[0]?.name === "Łukasz", renamed);
+
+const foreignRoster = await roster(b.token, row.id);
+check("B gets no participants of A", foreignRoster.status === 200 && foreignRoster.data.length === 0, foreignRoster);
+
+const foreignRename = await request(playerPath, { method: "PATCH", token: b.token, body: { name: "Przejęty" } });
+check("B's rename matches no row", foreignRename.status === 200 && foreignRename.data.length === 0, foreignRename);
+
+const foreignRemove = await request(playerPath, { method: "DELETE", token: b.token });
+check("B's delete matches no row", foreignRemove.status === 200 && foreignRemove.data.length === 0, foreignRemove);
+
+// Clients set tournament_id themselves, so only the message shows that the policy, not a grant, rejected the row.
+const foreignAdd = await add(b.token, row.id, "Podrzucony", "return=minimal");
+check(
+  "RLS policy stops B from adding to A's tournament",
+  foreignAdd.data?.code === PERMISSION_DENIED && foreignAdd.data.message.includes("row-level security policy"),
+  foreignAdd,
+);
+
+const ownRoster = await roster(a.token, row.id);
+check(
+  "A's roster is unchanged after B's attempts",
+  ownRoster.data?.length === 1 && ownRoster.data[0].name === "Łukasz",
+  ownRoster,
+);
+
+const second = (await create(a.token, { name: "Drugi turniej" })).data[0];
+const moved = await request(playerPath, { method: "PATCH", token: a.token, body: { tournament_id: second.id } });
+check("A cannot move a participant to another tournament", moved.data?.code === PERMISSION_DENIED, moved);
+
+for (const [label, options] of [
+  ["read", {}],
+  ["add", { method: "POST", body: { tournament_id: row.id, name: "Anonim" }, prefer: "return=minimal" }],
+  ["rename", { method: "PATCH", body: { name: "Anonim" }, prefer: "return=minimal" }],
+  ["delete", { method: "DELETE", prefer: "return=minimal" }],
+]) {
+  const denied = await request(options.method === "POST" ? PARTICIPANTS : playerPath, options);
+  check(`anonymous user cannot ${label} participants`, denied.data?.code === PERMISSION_DENIED, denied);
+}
+
+const duplicate = await add(a.token, row.id, "ŁUKASZ");
+check("duplicate in another letter case is rejected", duplicate.data?.code === UNIQUE_VIOLATION, duplicate);
+
+const other = (await add(a.token, row.id, "Zoe")).data[0];
+const clash = await request(`${PARTICIPANTS}?id=eq.${other.id}`, {
+  method: "PATCH",
+  token: a.token,
+  body: { name: "łukasz" },
+});
+check("rename to a taken name is rejected", clash.data?.code === UNIQUE_VIOLATION, clash);
+
+const accented = await add(a.token, row.id, "Zoé");
+check("a name differing by an accent is accepted", accented.status === 201, accented);
+
+const elsewhere = await add(a.token, second.id, "Łukasz");
+check("the same name is accepted in another tournament", elsewhere.status === 201, elsewhere);
+
+for (const [label, name] of [
+  ["empty", ""],
+  ["31-character", "x".repeat(31)],
+  ["untrimmed", " Ania "],
+  ["non-NFC", "Żaneta".normalize("NFD")],
+]) {
+  const rejected = await add(a.token, second.id, name);
+  check(`database rejects a participant's ${label} name`, rejected.data?.code === CHECK_VIOLATION, rejected);
+}
+const longestName = await add(a.token, second.id, "ż".repeat(30));
+check("database accepts a participant's 30-character name", longestName.status === 201, longestName);
+
+const full = (await create(a.token, { name: "Pełny skład" })).data[0];
+const players = (from, count) =>
+  Array.from({ length: count }, (_, i) => ({ tournament_id: full.id, name: `Gracz ${from + i}` }));
+const addMany = (body) => request(PARTICIPANTS, { method: "POST", token: a.token, body });
+
+const tooMany = await addMany(players(1, LIMIT + 1));
+check("17 participants in one request are rejected", isLimitError(tooMany), tooMany);
+
+const almostFull = await addMany(players(1, LIMIT - 1));
+check("15 participants in one request are accepted", almostFull.data?.length === LIMIT - 1, almostFull);
+
+const lastPlace = await addMany(players(LIMIT, 1));
+check("the 16th participant is accepted", lastPlace.status === 201, lastPlace);
+
+// Batches of 9 keep the transactions open long enough to overlap; two of them would already exceed the limit.
+// Single-row requests finish too quickly to reveal a missing lock.
+const races = await Promise.all(
+  Array.from({ length: 5 }, async (_, round) => {
+    const contested = (await create(a.token, { name: `Wyścig ${round}` })).data[0];
+    const batches = Array.from({ length: 4 }, (_, batch) =>
+      Array.from({ length: 9 }, (_, i) => ({ tournament_id: contested.id, name: `Gracz ${batch}-${i}` })),
+    );
+    const results = await Promise.all(batches.map(addMany));
+    return { results, size: (await roster(a.token, contested.id)).data.length };
+  }),
+);
+check(
+  "simultaneous writes cannot exceed the limit",
+  races.every(({ results, size }) => size === 9 && results.filter(isLimitError).length === 3),
+  { status: "roster sizes", data: races.map(({ size }) => size) },
+);
+
+const removed = await request(`${PARTICIPANTS}?id=eq.${almostFull.data?.[0]?.id}`, {
+  method: "DELETE",
+  token: a.token,
+});
+check("A deletes a participant", removed.data?.length === 1, removed);
+
+const refill = await add(a.token, full.id, "Rezerwowy");
+check("a freed place can be taken again", refill.status === 201, refill);
+
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll RLS checks passed");
 process.exit(failed ? 1 : 0);

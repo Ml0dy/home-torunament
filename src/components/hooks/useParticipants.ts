@@ -1,0 +1,99 @@
+import { useRef, useState } from "react";
+import { PARTICIPANTS_MAX } from "@/lib/participant-rules";
+import type { Participant } from "@/types";
+
+export type SaveResult = { ok: true; count: number } | { ok: false; message: string };
+
+type Answer<T> = { ok: true; data: T } | { ok: false; message: string; code?: string };
+
+const CONNECTION_ERROR = "Brak połączenia. Sprawdź internet i spróbuj ponownie.";
+const UNKNOWN_ERROR = "Nie udało się zapisać zmiany. Spróbuj ponownie.";
+
+/** Never settles, so nothing else happens on the page until the browser leaves it. */
+function leavePage(leave: () => void) {
+  leave();
+  return new Promise<never>(() => undefined);
+}
+
+function reloadPage() {
+  return leavePage(() => {
+    window.location.reload();
+  });
+}
+
+async function send<T>(url: string, method: string, name?: string): Promise<Answer<T>> {
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: name === undefined ? undefined : JSON.stringify({ name }),
+    });
+
+    // Signed out, or the roster changed on another device: only a new page can show the truth.
+    if (response.status === 404) return await reloadPage();
+    if (response.status === 401) {
+      return await leavePage(() => {
+        window.location.assign("/auth/signin");
+      });
+    }
+
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { error?: string; message?: string } | null;
+      return { ok: false, message: body?.message ?? UNKNOWN_ERROR, code: body?.error };
+    }
+    // Reading the body can fail too, when the connection drops halfway.
+    return { ok: true, data: (response.status === 204 ? undefined : await response.json()) as T };
+  } catch {
+    return { ok: false, message: CONNECTION_ERROR };
+  }
+}
+
+function sameName(a: string, b: string) {
+  const normalize = (name: string) => name.trim().normalize("NFC").toLowerCase();
+  return normalize(a) === normalize(b);
+}
+
+/** Keeps the roster shown on the page in step with what the server has confirmed. */
+export function useParticipants(tournamentId: string, initial: Participant[]) {
+  const [participants, setParticipants] = useState(initial);
+  // The newest list, also for operations that started before the last render.
+  const latest = useRef(initial);
+  const url = `/api/tournaments/${tournamentId}/participants`;
+
+  function update(next: Participant[]): SaveResult {
+    latest.current = next;
+    setParticipants(next);
+    return { ok: true, count: next.length };
+  }
+
+  /** The server refuses for a reason this page does not show, e.g. an earlier answer was lost: show the real roster. */
+  async function refuse(answer: { message: string; code?: string }, name: string, ownId?: string): Promise<SaveResult> {
+    const { message, code } = answer;
+    const others = latest.current.filter((participant) => participant.id !== ownId);
+    const outdated =
+      (code === "duplicate" && !others.some((participant) => sameName(participant.name, name))) ||
+      (code === "limit-reached" && latest.current.length < PARTICIPANTS_MAX);
+    if (outdated) return reloadPage();
+    return { ok: false, message };
+  }
+
+  async function add(name: string): Promise<SaveResult> {
+    const answer = await send<Participant>(url, "POST", name);
+    if (!answer.ok) return refuse(answer, name);
+    return update([...latest.current, answer.data]);
+  }
+
+  async function rename(id: string, name: string): Promise<SaveResult> {
+    const answer = await send<Participant>(`${url}/${id}`, "PATCH", name);
+    if (!answer.ok) return refuse(answer, name, id);
+    return update(latest.current.map((participant) => (participant.id === id ? answer.data : participant)));
+  }
+
+  async function remove(id: string): Promise<SaveResult> {
+    const answer = await send<undefined>(`${url}/${id}`, "DELETE");
+    if (!answer.ok) return { ok: false, message: answer.message };
+    return update(latest.current.filter((participant) => participant.id !== id));
+  }
+
+  return { participants, add, rename, remove };
+}
