@@ -360,28 +360,28 @@ Brak zmian w bazie. Wycofanie polega na cofnięciu merge'a. S-08 trafia na `mast
 
 #### Automated
 
-- [x] 1.1 `npm run lint` i `npx astro check` przechodzą
-- [x] 1.2 `npm run build` przechodzi
-- [x] 1.3 `/dev/ui` zwraca 200 przy `npm run dev` i 404 przy `npm run preview`
-- [x] 1.4 Test smoke przechodzi na lokalnym serwerze
+- [x] 1.1 `npm run lint` i `npx astro check` przechodzą — d4831cd
+- [x] 1.2 `npm run build` przechodzi — d4831cd
+- [x] 1.3 `/dev/ui` zwraca 200 przy `npm run dev` i 404 przy `npm run preview` — d4831cd
+- [x] 1.4 Test smoke przechodzi na lokalnym serwerze — d4831cd
 
 #### Manual
 
-- [x] 1.5 Na `/dev/ui` znaki „ąćęłńóśźż” wyglądają jednolicie w obu czcionkach
-- [x] 1.6 Logowanie działa, a jego przycisk wygląda poprawnie mimo większej wysokości
+- [x] 1.5 Na `/dev/ui` znaki „ąćęłńóśźż” wyglądają jednolicie w obu czcionkach — d4831cd
+- [x] 1.6 Logowanie działa, a jego przycisk wygląda poprawnie mimo większej wysokości — d4831cd
 
 ### Phase 2: Kolory i kształt
 
 #### Automated
 
-- [ ] 2.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą
-- [ ] 2.2 `global.css` nie zawiera bloku `.dark` ani tokenów `chart-` i `sidebar-`, a zawiera `@custom-variant dark`
-- [ ] 2.3 Obliczony kontrast: tekst na tle co najmniej 4,5 : 1, `input` i `ring` na `background` i `card` co najmniej 3 : 1
+- [x] 2.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą
+- [x] 2.2 `global.css` nie zawiera bloku `.dark` ani tokenów `chart-` i `sidebar-`, a zawiera `@custom-variant dark`
+- [x] 2.3 Obliczony kontrast: tekst na tle co najmniej 4,5 : 1, `input` i `ring` na `background` i `card` co najmniej 3 : 1
 
 #### Manual
 
-- [ ] 2.4 `/dev/ui` jest grafitowe z zielonym przyciskiem i wygląda tak samo przy jasnym i ciemnym motywie systemu
-- [ ] 2.5 Strona turnieju, logowanie i strona główna są nadal czytelne
+- [x] 2.4 `/dev/ui` jest grafitowe z zielonym przyciskiem i wygląda tak samo przy jasnym i ciemnym motywie systemu
+- [x] 2.5 Strona turnieju, logowanie i strona główna są nadal czytelne
 
 ### Phase 3: Panel
 
