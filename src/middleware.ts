@@ -2,6 +2,7 @@ import { defineMiddleware } from "astro:middleware";
 import { createClient } from "@/lib/supabase";
 
 const PROTECTED_ROUTES = ["/dashboard", "/tournaments"];
+const SIGNED_OUT_ROUTES = ["/auth/signin", "/auth/signup"];
 
 export const onRequest = defineMiddleware(async (context, next) => {
   // Pages reuse this client: a second one would refresh an expired session again with the same single-use token.
@@ -17,16 +18,18 @@ export const onRequest = defineMiddleware(async (context, next) => {
     context.locals.user = null;
   }
 
-  if (PROTECTED_ROUTES.some((route) => context.url.pathname.startsWith(route))) {
-    if (!context.locals.user) {
-      return context.redirect("/auth/signin");
-    }
+  const isOneOf = (routes: string[]) => routes.some((route) => context.url.pathname.startsWith(route));
 
-    // Private pages must not come back from a cache, neither outdated nor after signing out.
-    const response = await next();
-    response.headers.set("Cache-Control", "private, no-store");
-    return response;
+  if (isOneOf(PROTECTED_ROUTES) && !context.locals.user) {
+    return context.redirect("/auth/signin");
   }
 
-  return next();
+  if (isOneOf(SIGNED_OUT_ROUTES) && context.locals.user) {
+    return context.redirect("/dashboard");
+  }
+
+  // Every page depends on who is signed in, also the home page, so none may come back from a cache.
+  const response = await next();
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
 });

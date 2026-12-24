@@ -1,5 +1,6 @@
 ---
 import Banner from "@/components/Banner.astro";
+import AuthForm from "@/components/auth/AuthForm";
 import CreateTournamentForm from "@/components/tournaments/CreateTournamentForm.astro";
 import ParticipantsEditor from "@/components/tournaments/ParticipantsEditor";
 import Schedule from "@/components/tournaments/Schedule.astro";
@@ -15,6 +16,15 @@ const variants = ["default", "secondary", "outline", "ghost", "destructive", "li
 const sample = "Zażółć gęślą jaźń: ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż 0123456789";
 const participants = ["Tomek", "Żaneta", "Aleksandra Wiśniewska-Żółć"].map((name, i) => ({ id: String(i), name }));
 const fullRoster = Array.from({ length: 16 }, (_, i) => ({ id: String(i), name: `Gracz ${i + 1}` }));
+const authStates = [
+  { name: "Logowanie", mode: "signin", errorCode: null, preview: "idle" },
+  { name: "Rejestracja", mode: "signup", errorCode: null, preview: "idle" },
+  { name: "Błąd pola", mode: "signup", errorCode: "password-too-short", preview: "idle" },
+  { name: "Zajęty e-mail", mode: "signup", errorCode: "account-exists", preview: "idle" },
+  { name: "Błąd ogólny", mode: "signin", errorCode: "invalid-credentials", preview: "idle" },
+  { name: "Informacja", mode: "signin", errorCode: "signed-up-not-in", preview: "idle" },
+  { name: "Trwa wysyłanie", mode: "signup", errorCode: null, preview: "pending" },
+] as const;
 const tournaments = [
   { id: "1", name: "Piątkowy ping-pong", createdAt: "2026-12-18T18:30:00Z", startedAt: "2026-12-18T18:45:00Z" },
   { id: "2", name: "Mikołajki u Żanety", createdAt: "2026-12-06T17:00:00Z", startedAt: null },
@@ -95,6 +105,18 @@ const four = [...participants, { id: "3", name: "W".repeat(30) }];
         <p>Tekst na karcie</p>
         <p class="text-muted-foreground text-sm">Tekst pomocniczy na karcie</p>
       </Card>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Logowanie i rejestracja</h2>
+      {authStates.map(({ name, ...state }) => (
+        <>
+          <h3 class="text-muted-foreground font-semibold">{name}</h3>
+          <Card class="max-w-sm p-4 sm:p-6">
+            <AuthForm {...state} client:load />
+          </Card>
+        </>
+      ))}
     </section>
 
     <section class="space-y-3">

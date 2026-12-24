@@ -155,17 +155,16 @@ By default Supabase requires email confirmation before a user can sign in. To sk
 2. Go to **Authentication → Email → Confirm email**
 3. Toggle it **off**
 
-Users can then sign in immediately after sign-up without clicking a confirmation link.
+Sign-up then opens the dashboard right away. With confirmation on, the account is created, but the user is sent to the sign-in page.
 
 ### Auth routes
 
-| Route                 | Description                                                      |
-| --------------------- | ---------------------------------------------------------------- |
-| `/auth/signin`        | Email/password sign-in form                                      |
-| `/auth/signup`        | Email/password sign-up form                                      |
-| `/auth/confirm-email` | Post-signup "check your inbox" page                              |
-| `/dashboard`          | Own tournaments (redirects to `/auth/signin` if unauthenticated) |
-| `/tournaments/<id>`   | One tournament; 404 unless it belongs to the signed-in organizer |
+| Route               | Description                                                      |
+| ------------------- | ---------------------------------------------------------------- |
+| `/auth/signin`      | Email/password sign-in form                                      |
+| `/auth/signup`      | Email/password sign-up form                                      |
+| `/dashboard`        | Own tournaments (redirects to `/auth/signin` if unauthenticated) |
+| `/tournaments/<id>` | One tournament; 404 unless it belongs to the signed-in organizer |
 
 Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication.
 
@@ -201,7 +200,7 @@ The first deploy and its history are recorded in `context/deployment/deploy-plan
 
 ## Smoke test
 
-`scripts/smoke.mjs` is a dependency-free Node script that walks the auth and tournament flow over HTTP: sign-up, sign-in, creating a tournament, the list, and a second account that must not see it. Run it against the dev server or the production preview after dependency upgrades:
+`scripts/smoke.mjs` is a dependency-free Node script that walks the auth and tournament flow over HTTP: sign-up that opens the dashboard right away, sign-in, creating a tournament, the list, and a second account that must not see it. Run it against the dev server or the production preview after dependency upgrades:
 
 ```bash
 npm run dev            # or: npm run build && npm run preview

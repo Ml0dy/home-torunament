@@ -47,7 +47,7 @@ Organizacja małego turnieju wymaga dziś dwóch narzędzi: generatora terminarz
 | S-04 | first-result-live-standings | zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę      | S-03          | US-01, FR-002, FR-010, FR-013, FR-014 | proposed    |
 | S-05 | correct-and-clear-results   | poprawić lub wyczyścić wynik i nadal widzieć poprawną tabelę   | S-04          | US-01, FR-002, FR-011, FR-012, FR-013 | proposed    |
 | S-06 | delete-tournament           | usunąć własny turniej z potwierdzeniem zależnym od jego stanu  | S-03          | FR-002, FR-006                        | proposed    |
-| S-07 | instant-signup              | założyć konto i od razu pracować jako zalogowany               | —             | FR-001                                | ready       |
+| S-07 | instant-signup              | założyć konto i od razu pracować jako zalogowany               | —             | FR-001                                | in-progress |
 | S-08 | gray-green-theme            | korzystać z panelu w szaro-zielonym, sportowym wyglądzie       | S-01          | — (decyzja użytkownika)               | done        |
 
 ## Streams
@@ -161,7 +161,7 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Smoke test oczekuje dziś strony „sprawdź e-mail”, więc trzeba go zmienić razem z przepływem, inaczej CI zablokuje wdrożenie; wycinek nie wstrzymuje reszty, bo logowanie już działa.
-- **Status:** ready
+- **Status:** in-progress
 
 ### S-08: Szaro-zielony wygląd
 
