@@ -1,8 +1,9 @@
 ---
 import Topbar from "@/components/Topbar.astro";
+import CreateTournamentForm from "@/components/tournaments/CreateTournamentForm.astro";
+import TournamentList from "@/components/tournaments/TournamentList.astro";
 import Layout from "@/layouts/Layout.astro";
-import { formatDateTime } from "@/lib/format-date";
-import { getFormErrorMessage, listTournaments, TOURNAMENT_NAME_MAX_LENGTH } from "@/lib/services/tournaments";
+import { getFormErrorMessage, listTournaments } from "@/lib/services/tournaments";
 
 const formError = getFormErrorMessage(Astro.url.searchParams.get("error"));
 const { supabase } = Astro.locals;
@@ -10,91 +11,22 @@ const tournaments = supabase ? await listTournaments(supabase).catch(() => null)
 ---
 
 <Layout title="Moje turnieje">
-  <div class="bg-cosmic min-h-screen p-4 text-white sm:p-8">
+  <div class="bg-background min-h-screen p-4 sm:p-8">
     <div class="mx-auto max-w-2xl">
       <Topbar />
 
-      <main>
-        <h1 class="mb-6 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-3xl font-bold text-transparent">
-          Moje turnieje
-        </h1>
-
-        <form
-          id="create-tournament"
-          method="POST"
-          action="/api/tournaments"
-          class="mb-8 rounded-2xl border border-white/10 bg-white/10 p-4 sm:p-6"
-        >
-          <label for="name" class="mb-1 block text-sm text-blue-100/80">
-            Nazwa nowego turnieju
-          </label>
-          <div class="flex flex-col gap-3 sm:flex-row">
-            <input
-              id="name"
-              name="name"
-              type="text"
-              required
-              maxlength={TOURNAMENT_NAME_MAX_LENGTH}
-              autocomplete="off"
-              placeholder="np. Piątkowy ping-pong"
-              aria-invalid={formError ? "true" : undefined}
-              aria-describedby={formError ? "name-error" : undefined}
-              class="w-full min-w-0 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-base text-white placeholder-white/40 transition-colors focus:ring-2 focus:ring-purple-400 focus:outline-none"
-            />
-            <button
-              type="submit"
-              class="shrink-0 rounded-lg bg-purple-600 px-4 py-2 font-medium text-white transition-colors hover:bg-purple-500 disabled:opacity-50"
-            >
-              Utwórz turniej
-            </button>
-          </div>
-          {formError && (
-            <p id="name-error" role="alert" class="mt-2 text-sm text-red-300">
-              {formError}
-            </p>
-          )}
-        </form>
-
-        {tournaments === null ? (
-          <p role="alert" class="rounded-lg border border-red-500/30 bg-red-900/30 px-3 py-2 text-sm text-red-300">
-            Nie udało się wczytać turniejów. Odśwież stronę.
-          </p>
-        ) : tournaments.length === 0 ? (
-          <p class="text-blue-100/70">Nie masz jeszcze turniejów. Podaj nazwę powyżej i utwórz pierwszy.</p>
-        ) : (
-          <ul class="space-y-3">
-            {tournaments.map((tournament) => (
-              <li>
-                <a
-                  href={`/tournaments/${tournament.id}`}
-                  class="block rounded-xl border border-white/10 bg-white/5 px-4 py-3 transition-colors hover:bg-white/10"
-                >
-                  <span class="block font-medium wrap-anywhere">{tournament.name}</span>
-                  <time datetime={tournament.createdAt} class="text-sm text-blue-100/60">
-                    {formatDateTime(tournament.createdAt)}
-                  </time>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+      <main class="space-y-6">
+        <h1 class="text-3xl font-bold">Moje turnieje</h1>
+        <CreateTournamentForm id="create-tournament" error={formError} />
+        <TournamentList tournaments={tournaments} />
       </main>
     </div>
   </div>
 </Layout>
 
 <script>
-  // A double tap would otherwise create the tournament twice.
-  const form = document.querySelector<HTMLFormElement>("#create-tournament");
-  const button = form?.querySelector("button");
-  if (form && button) {
-    form.addEventListener("submit", () => {
-      button.disabled = true;
-    });
-    // After "back" the browser can restore the page as it was: without the new tournament and with the button disabled.
-    window.addEventListener("pageshow", (event) => {
-      button.disabled = false;
-      if (event.persisted) window.location.reload();
-    });
-  }
+  // After "back" the browser can restore the page as it was, without the new tournament.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) window.location.reload();
+  });
 </script>

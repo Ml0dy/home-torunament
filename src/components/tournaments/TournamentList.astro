@@ -1,0 +1,47 @@
+---
+import { ChevronRight, CircleAlert } from "lucide-react";
+import Card from "@/components/ui/Card.astro";
+import { formatDateTime } from "@/lib/format-date";
+import type { Tournament } from "@/types";
+
+interface Props {
+  /** Null means that loading failed. */
+  tournaments: Tournament[] | null;
+}
+
+const { tournaments } = Astro.props;
+---
+
+{tournaments === null ? (
+  <Card class="border-destructive p-4">
+    <p role="alert" class="text-destructive flex items-center gap-2">
+      <CircleAlert className="size-5 shrink-0" aria-hidden="true" />
+      Nie udało się wczytać turniejów. Odśwież stronę.
+    </p>
+  </Card>
+) : tournaments.length === 0 ? (
+  <Card class="p-6 text-center">
+    <p class="text-muted-foreground">Nie masz jeszcze turniejów. Podaj nazwę powyżej i utwórz pierwszy.</p>
+  </Card>
+) : (
+  <Card>
+    <ul class="divide-border divide-y">
+      {tournaments.map((tournament) => (
+        <li class="group">
+          <a
+            href={`/tournaments/${tournament.id}`}
+            class="hover:bg-muted focus-visible:ring-ring flex items-center gap-3 px-4 py-3 transition-colors outline-none group-first:rounded-t-md group-last:rounded-b-md focus-visible:ring-2 focus-visible:ring-inset"
+          >
+            <span class="min-w-0 flex-1">
+              <span class="block font-medium wrap-anywhere">{tournament.name}</span>
+              <time datetime={tournament.createdAt} class="text-muted-foreground text-sm tabular-nums">
+                {formatDateTime(tournament.createdAt)}
+              </time>
+            </span>
+            <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  </Card>
+)}

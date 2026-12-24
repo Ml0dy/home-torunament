@@ -360,54 +360,54 @@ Brak zmian w bazie. Wycofanie polega na cofnięciu merge'a. S-08 trafia na `mast
 
 #### Automated
 
-- [ ] 1.1 `npm run lint` i `npx astro check` przechodzą
-- [ ] 1.2 `npm run build` przechodzi
-- [ ] 1.3 `/dev/ui` zwraca 200 przy `npm run dev` i 404 przy `npm run preview`
-- [ ] 1.4 Test smoke przechodzi na lokalnym serwerze
+- [x] 1.1 `npm run lint` i `npx astro check` przechodzą — d4831cd
+- [x] 1.2 `npm run build` przechodzi — d4831cd
+- [x] 1.3 `/dev/ui` zwraca 200 przy `npm run dev` i 404 przy `npm run preview` — d4831cd
+- [x] 1.4 Test smoke przechodzi na lokalnym serwerze — d4831cd
 
 #### Manual
 
-- [ ] 1.5 Na `/dev/ui` znaki „ąćęłńóśźż” wyglądają jednolicie w obu czcionkach
-- [ ] 1.6 Logowanie działa, a jego przycisk wygląda poprawnie mimo większej wysokości
+- [x] 1.5 Na `/dev/ui` znaki „ąćęłńóśźż” wyglądają jednolicie w obu czcionkach — d4831cd
+- [x] 1.6 Logowanie działa, a jego przycisk wygląda poprawnie mimo większej wysokości — d4831cd
 
 ### Phase 2: Kolory i kształt
 
 #### Automated
 
-- [ ] 2.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą
-- [ ] 2.2 `global.css` nie zawiera bloku `.dark` ani tokenów `chart-` i `sidebar-`, a zawiera `@custom-variant dark`
-- [ ] 2.3 Obliczony kontrast: tekst na tle co najmniej 4,5 : 1, `input` i `ring` na `background` i `card` co najmniej 3 : 1
+- [x] 2.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą — 0fec9c8
+- [x] 2.2 `global.css` nie zawiera bloku `.dark` ani tokenów `chart-` i `sidebar-`, a zawiera `@custom-variant dark` — 0fec9c8
+- [x] 2.3 Obliczony kontrast: tekst na tle co najmniej 4,5 : 1, `input` i `ring` na `background` i `card` co najmniej 3 : 1 — 0fec9c8
 
 #### Manual
 
-- [ ] 2.4 `/dev/ui` jest grafitowe z zielonym przyciskiem i wygląda tak samo przy jasnym i ciemnym motywie systemu
-- [ ] 2.5 Strona turnieju, logowanie i strona główna są nadal czytelne
+- [x] 2.4 `/dev/ui` jest grafitowe z zielonym przyciskiem i wygląda tak samo przy jasnym i ciemnym motywie systemu — 0fec9c8
+- [x] 2.5 Strona turnieju, logowanie i strona główna są nadal czytelne — 0fec9c8
 
 ### Phase 3: Panel
 
 #### Automated
 
-- [ ] 3.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą
-- [ ] 3.2 Skan literałów ze skilla `/10x-ui` nie znajduje nic w panelu, `Topbar`, `Banner`, `src/components/tournaments/`, `src/components/ui/` i `src/dev/`
-- [ ] 3.3 Test smoke przechodzi na lokalnym serwerze
+- [x] 3.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą — 57a83d3
+- [x] 3.2 Skan literałów ze skilla `/10x-ui` nie znajduje nic w panelu, `Topbar`, `Banner`, `src/components/tournaments/`, `src/components/ui/` i `src/dev/` — 57a83d3
+- [x] 3.3 Test smoke przechodzi na lokalnym serwerze — 57a83d3
 
 #### Manual
 
-- [ ] 3.4 Panel przy 1280 i 375 px wygląda zgodnie z `design.md`, bez poziomego przewijania
-- [ ] 3.5 Górny pasek działa na panelu, stronie turnieju i stronie głównej, po zalogowaniu i bez logowania
+- [x] 3.4 Panel przy 1280 i 375 px wygląda zgodnie z `design.md`, bez poziomego przewijania — 57a83d3
+- [x] 3.5 Górny pasek działa na panelu, stronie turnieju i stronie głównej, po zalogowaniu i bez logowania — 57a83d3
 
 ### Phase 4: Stany i zabezpieczenie
 
 #### Automated
 
-- [ ] 4.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą
-- [ ] 4.2 ESLint zgłasza błąd dla próbnego `bg-blue-900` w panelu, a próba jest potem usunięta
-- [ ] 4.3 Test smoke i `npm run test:rls` przechodzą lokalnie
-- [ ] 4.4 Zrzuty ekranu są w `context/changes/gray-green-theme/screenshots/`
+- [x] 4.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą — 4dde675
+- [x] 4.2 ESLint zgłasza błąd dla próbnego `bg-blue-900` w panelu, a próba jest potem usunięta — 4dde675
+- [x] 4.3 Test smoke i `npm run test:rls` przechodzą lokalnie — 4dde675
+- [x] 4.4 Zrzuty ekranu są w `context/changes/gray-green-theme/screenshots/` — 4dde675
 
 #### Manual
 
-- [ ] 4.5 Klawiszem Tab widać fokus na każdym elemencie paska, formularza i listy
-- [ ] 4.6 Po nieudanym zapisie nazwa jest w polu, a przy kolejnym zwykłym wejściu pole jest puste
-- [ ] 4.7 Po utworzeniu turnieju „Wstecz” pokazuje aktualną listę i aktywny przycisk „Utwórz turniej”
-- [ ] 4.8 Wszystkie stany na `/dev/ui` są czytelne przy 1280 i 375 px
+- [x] 4.5 Klawiszem Tab widać fokus na każdym elemencie paska, formularza i listy — 4dde675
+- [x] 4.6 Po nieudanym zapisie nazwa jest w polu, a przy kolejnym zwykłym wejściu pole jest puste — 4dde675
+- [x] 4.7 Po utworzeniu turnieju „Wstecz” pokazuje aktualną listę i aktywny przycisk „Utwórz turniej” — 4dde675
+- [x] 4.8 Wszystkie stany na `/dev/ui` są czytelne przy 1280 i 375 px — 4dde675
