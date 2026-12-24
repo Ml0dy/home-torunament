@@ -400,14 +400,14 @@ Brak zmian w bazie. Wycofanie polega na cofnięciu merge'a. S-08 trafia na `mast
 
 #### Automated
 
-- [x] 4.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą
-- [x] 4.2 ESLint zgłasza błąd dla próbnego `bg-blue-900` w panelu, a próba jest potem usunięta
-- [x] 4.3 Test smoke i `npm run test:rls` przechodzą lokalnie
-- [x] 4.4 Zrzuty ekranu są w `context/changes/gray-green-theme/screenshots/`
+- [x] 4.1 `npm run lint`, `npx astro check` i `npm run build` przechodzą — 4dde675
+- [x] 4.2 ESLint zgłasza błąd dla próbnego `bg-blue-900` w panelu, a próba jest potem usunięta — 4dde675
+- [x] 4.3 Test smoke i `npm run test:rls` przechodzą lokalnie — 4dde675
+- [x] 4.4 Zrzuty ekranu są w `context/changes/gray-green-theme/screenshots/` — 4dde675
 
 #### Manual
 
-- [x] 4.5 Klawiszem Tab widać fokus na każdym elemencie paska, formularza i listy
-- [x] 4.6 Po nieudanym zapisie nazwa jest w polu, a przy kolejnym zwykłym wejściu pole jest puste
-- [x] 4.7 Po utworzeniu turnieju „Wstecz” pokazuje aktualną listę i aktywny przycisk „Utwórz turniej”
-- [x] 4.8 Wszystkie stany na `/dev/ui` są czytelne przy 1280 i 375 px
+- [x] 4.5 Klawiszem Tab widać fokus na każdym elemencie paska, formularza i listy — 4dde675
+- [x] 4.6 Po nieudanym zapisie nazwa jest w polu, a przy kolejnym zwykłym wejściu pole jest puste — 4dde675
+- [x] 4.7 Po utworzeniu turnieju „Wstecz” pokazuje aktualną listę i aktywny przycisk „Utwórz turniej” — 4dde675
+- [x] 4.8 Wszystkie stany na `/dev/ui` są czytelne przy 1280 i 375 px — 4dde675
