@@ -1,7 +1,7 @@
 ---
 change_id: instant-signup
 title: Rejestracja z natychmiastowym zalogowaniem
-status: implementing
+status: implemented
 created: 2026-12-24
 updated: 2026-12-24
 archived_at: null

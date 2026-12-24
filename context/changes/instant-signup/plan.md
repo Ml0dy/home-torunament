@@ -270,14 +270,14 @@ Oba ekrany dostają polskie teksty i wspólne komponenty, a stare style znikają
 
 #### Automated
 
-- [x] 2.1 Lint bez wyjątków dla ekranów logowania, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build`
-- [x] 2.2 Smoke przechodzi na podglądzie produkcyjnym: `npm run smoke`
-- [x] 2.3 W `src/` nie ma `bg-cosmic`, a w `designConfig` nie ma `ignores`
-- [x] 2.4 Zrzuty obu ekranów są w `context/changes/instant-signup/screenshots/`
+- [x] 2.1 Lint bez wyjątków dla ekranów logowania, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build` — 58aa849
+- [x] 2.2 Smoke przechodzi na podglądzie produkcyjnym: `npm run smoke` — 58aa849
+- [x] 2.3 W `src/` nie ma `bg-cosmic`, a w `designConfig` nie ma `ignores` — 58aa849
+- [x] 2.4 Zrzuty obu ekranów są w `context/changes/instant-signup/screenshots/` — 58aa849
 
 #### Manual
 
-- [x] 2.5 Oba ekrany są czytelne i wygodne na laptopie i telefonie, bez poziomego przewijania
-- [x] 2.6 Po złym haśle e-mail zostaje, a po zajętym adresie link prowadzi do logowania
-- [x] 2.7 Klawiszem Tab da się przejść cały formularz, a fokus jest widoczny
-- [x] 2.8 „Wstecz” po zalogowaniu nie pokazuje formularza ani starego błędu
+- [x] 2.5 Oba ekrany są czytelne i wygodne na laptopie i telefonie, bez poziomego przewijania — 58aa849
+- [x] 2.6 Po złym haśle e-mail zostaje, a po zajętym adresie link prowadzi do logowania — 58aa849
+- [x] 2.7 Klawiszem Tab da się przejść cały formularz, a fokus jest widoczny — 58aa849
+- [x] 2.8 „Wstecz” po zalogowaniu nie pokazuje formularza ani starego błędu — 58aa849
