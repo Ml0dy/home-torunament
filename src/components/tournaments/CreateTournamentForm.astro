@@ -4,20 +4,31 @@ import Card from "@/components/ui/Card.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TOURNAMENT_NAME_MAX_LENGTH } from "@/lib/services/tournaments";
+import { cn } from "@/lib/utils";
 
 interface Props {
   /** Must be unique on the page; ids of the field and its error start with it. */
   id: string;
   error: string | null;
+  /** Shows the state after sending; the script sets it on its own, so only the preview page needs this. */
+  pending?: boolean;
 }
 
-const { id, error } = Astro.props;
+const { id, error, pending = false } = Astro.props;
 const nameId = `${id}-name`;
 const errorId = `${id}-error`;
 ---
 
 <Card class="p-4 sm:p-6">
-  <form id={id} method="POST" action="/api/tournaments">
+  {/* novalidate: the browser would show its own message in its own language; the server answers in Polish. */}
+  <form
+    id={id}
+    method="POST"
+    action="/api/tournaments"
+    novalidate
+    data-create-tournament
+    data-failed={error ? "" : undefined}
+  >
     <label for={nameId} class="mb-1 block text-sm font-medium">
       Nazwa nowego turnieju
     </label>
@@ -41,9 +52,61 @@ const errorId = `${id}-error`;
           </p>
         )}
       </div>
-      <button type="submit" class:list={buttonVariants()}>
-        Utwórz turniej
+      {/* Both labels share one grid cell, so the button keeps its width. */}
+      <button
+        type="submit"
+        class:list={cn(buttonVariants(), "group grid")}
+        disabled={pending}
+        data-pending={pending ? "" : undefined}
+      >
+        <span class="col-start-1 row-start-1 group-data-pending:invisible">Utwórz turniej</span>
+        <span class="invisible col-start-1 row-start-1 group-data-pending:visible">Tworzę…</span>
       </button>
     </div>
   </form>
 </Card>
+
+<script>
+  const STORAGE_KEY = "new-tournament-name";
+
+  // Storage can be blocked by browser settings; the form must work without it.
+  function withStorage<T>(action: (storage: Storage) => T): T | null {
+    try {
+      return action(window.sessionStorage);
+    } catch {
+      return null;
+    }
+  }
+
+  for (const form of document.querySelectorAll<HTMLFormElement>("form[data-create-tournament]")) {
+    const input = form.querySelector("input");
+    const button = form.querySelector("button");
+    // Rendered as pending on the preview page: leave it that way.
+    if (!input || !button || button.hasAttribute("data-pending")) continue;
+
+    if (form.hasAttribute("data-failed")) {
+      const name = withStorage((storage) => storage.getItem(STORAGE_KEY));
+      if (name?.trim()) input.value = name;
+      input.focus({ preventScroll: true });
+    } else {
+      withStorage((storage) => {
+        storage.removeItem(STORAGE_KEY);
+      });
+    }
+
+    form.addEventListener("submit", () => {
+      withStorage((storage) => {
+        storage.setItem(STORAGE_KEY, input.value);
+      });
+      // A double tap would otherwise create the tournament twice.
+      button.disabled = true;
+      button.setAttribute("data-pending", "");
+    });
+
+    // After "back" the browser can restore the page with the button still disabled.
+    window.addEventListener("pageshow", () => {
+      button.disabled = false;
+      button.removeAttribute("data-pending");
+    });
+  }
+</script>

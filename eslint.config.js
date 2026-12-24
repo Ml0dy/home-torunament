@@ -70,6 +70,35 @@ const astroConfig = defineConfig({
   },
 });
 
+// Colors come from the role tokens in src/styles/global.css, so one change restyles every view.
+const hardcodedStyles = [
+  String.raw`(^|[\s:])(bg|text|border|ring|outline|from|via|to|fill|stroke|shadow|divide|placeholder|accent|caret|decoration)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b`,
+  String.raw`\bbg-cosmic\b`,
+  String.raw`#[0-9a-fA-F]{3,8}\b`,
+  String.raw`\b(rgb|hsl|oklch|oklab)a?\(`,
+  String.raw`-\[[0-9.]+(px|rem)\]`,
+].join("|");
+const hardcodedStylesMessage =
+  "Use role tokens (bg-card, text-muted-foreground, bg-primary) and the spacing scale instead of hardcoded values. See context/foundation/design.md.";
+
+const designConfig = defineConfig({
+  files: ["src/**/*.{astro,tsx}"],
+  // Views still in the old style. S-02 and S-07 remove their entries when they restyle them; do not add new ones.
+  ignores: [
+    "src/components/Welcome.astro",
+    "src/components/auth/**",
+    "src/pages/auth/**",
+    "src/pages/tournaments/\\[id\\].astro",
+  ],
+  rules: {
+    "no-restricted-syntax": [
+      "error",
+      { selector: `Literal[value=/${hardcodedStyles}/]`, message: hardcodedStylesMessage },
+      { selector: `TemplateElement[value.raw=/${hardcodedStyles}/]`, message: hardcodedStylesMessage },
+    ],
+  },
+});
+
 const scriptsConfig = defineConfig({
   files: ["scripts/**/*.mjs"],
   extends: [tseslint.configs.disableTypeChecked],
@@ -88,6 +117,7 @@ export default defineConfig(
   eslintPluginAstro.configs["flat/recommended"],
   eslintPluginAstro.configs["flat/jsx-a11y-recommended"],
   astroConfig,
+  designConfig,
   scriptsConfig,
   eslintPluginPrettier,
 );

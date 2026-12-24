@@ -18,7 +18,12 @@ const tournaments = [
 
 <Layout title="Podgląd komponentów">
   <main class="mx-auto max-w-2xl space-y-10 p-4 sm:p-8">
-    <h1 class="text-3xl font-bold">Podgląd komponentów</h1>
+    <div class="space-y-2">
+      <h1 class="text-3xl font-bold">Podgląd komponentów</h1>
+      <p class="text-muted-foreground text-sm">
+        Najechanie sprawdź myszą, a fokus klawiszem Tab. Pozostałe stany są podpisane niżej.
+      </p>
+    </div>
 
     <section class="space-y-3">
       <h2 class="text-xl font-semibold">Czcionki</h2>
@@ -83,14 +88,21 @@ const tournaments = [
 
     <section class="space-y-3">
       <h2 class="text-xl font-semibold">Nowy turniej</h2>
+      <h3 class="text-muted-foreground font-semibold">Zwykły</h3>
       <CreateTournamentForm id="form-default" error={null} />
+      <h3 class="text-muted-foreground font-semibold">Błąd</h3>
       <CreateTournamentForm id="form-error" error="Nie udało się zapisać turnieju. Spróbuj ponownie." />
+      <h3 class="text-muted-foreground font-semibold">Trwa zapis</h3>
+      <CreateTournamentForm id="form-pending" error={null} pending />
     </section>
 
     <section class="space-y-3">
       <h2 class="text-xl font-semibold">Lista turniejów</h2>
+      <h3 class="text-muted-foreground font-semibold">Zwykła</h3>
       <TournamentList tournaments={tournaments} />
+      <h3 class="text-muted-foreground font-semibold">Pusta</h3>
       <TournamentList tournaments={[]} />
+      <h3 class="text-muted-foreground font-semibold">Błąd wczytywania</h3>
       <TournamentList tournaments={null} />
     </section>
 
