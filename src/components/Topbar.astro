@@ -1,11 +1,12 @@
 ---
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const { user } = Astro.locals;
-const action = buttonVariants({ variant: "ghost", class: "px-3" });
+const action = cn(buttonVariants({ variant: "ghost" }), "px-3");
 ---
 
-<header class="border-border text-foreground mb-6 flex items-center justify-between gap-3 border-b pb-2">
+<header class="border-border text-foreground mb-6 flex flex-wrap items-center justify-between gap-x-2 sm:flex-nowrap border-b pb-2">
   <a
     href={user ? "/dashboard" : "/"}
     class="font-heading focus-visible:ring-ring inline-flex h-11 shrink-0 items-center rounded-lg text-xl font-bold outline-none hover:underline focus-visible:ring-2"

@@ -71,12 +71,16 @@ const astroConfig = defineConfig({
 });
 
 // Colors come from the role tokens in src/styles/global.css, so one change restyles every view.
+const colorUtilities =
+  "(bg|text|border(-[xytrblse])?|divide(-[xy])?|(inset-)?ring(-offset)?|outline|from|via|to|fill|stroke|((inset|drop|text)-)?shadow|placeholder|accent|caret|decoration)";
+const palette =
+  "(slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)";
 const hardcodedStyles = [
-  String.raw`(^|[\s:])(bg|text|border|ring|outline|from|via|to|fill|stroke|shadow|divide|placeholder|accent|caret|decoration)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)\b`,
+  String.raw`(^|[\s:])!?${colorUtilities}-(${palette}\b|\[[a-z]+\])`,
   String.raw`\bbg-cosmic\b`,
   String.raw`#[0-9a-fA-F]{3,8}\b`,
-  String.raw`\b(rgb|hsl|oklch|oklab)a?\(`,
-  String.raw`-\[[0-9.]+(px|rem)\]`,
+  String.raw`\b(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\(`,
+  String.raw`-\[[0-9.]+(px|rem|em)\]`,
 ].join("|");
 const hardcodedStylesMessage =
   "Use role tokens (bg-card, text-muted-foreground, bg-primary) and the spacing scale instead of hardcoded values. See context/foundation/design.md.";
@@ -93,7 +97,11 @@ const designConfig = defineConfig({
   rules: {
     "no-restricted-syntax": [
       "error",
-      { selector: `Literal[value=/${hardcodedStyles}/]`, message: hardcodedStylesMessage },
+      // Links are skipped: an anchor like "#add" looks like a hex color.
+      {
+        selector: `:not(JSXAttribute[name.name="href"]) > Literal[value=/${hardcodedStyles}/]`,
+        message: hardcodedStylesMessage,
+      },
       { selector: `TemplateElement[value.raw=/${hardcodedStyles}/]`, message: hardcodedStylesMessage },
     ],
   },

@@ -63,6 +63,8 @@ const errorId = `${id}-error`;
         <span class="invisible col-start-1 row-start-1 group-data-pending:visible">Tworzę…</span>
       </button>
     </div>
+    {/* Screen readers do not announce the label of a button that gets disabled. */}
+    <p role="status" class="sr-only"></p>
   </form>
 </Card>
 
@@ -78,16 +80,21 @@ const errorId = `${id}-error`;
     }
   }
 
-  for (const form of document.querySelectorAll<HTMLFormElement>("form[data-create-tournament]")) {
+  const forms = document.querySelectorAll<HTMLFormElement>("form[data-create-tournament]");
+  for (const form of forms) {
     const input = form.querySelector("input");
     const button = form.querySelector("button");
+    const status = form.querySelector("[role=status]");
     // Rendered as pending on the preview page: leave it that way.
-    if (!input || !button || button.hasAttribute("data-pending")) continue;
+    if (!input || !button || !status || button.hasAttribute("data-pending")) continue;
 
     if (form.hasAttribute("data-failed")) {
       const name = withStorage((storage) => storage.getItem(STORAGE_KEY));
       if (name?.trim()) input.value = name;
-      input.focus({ preventScroll: true });
+      // The preview page shows several forms; there Tab should start at the top.
+      if (forms.length === 1) input.focus({ preventScroll: true });
+      // Otherwise "back" after a successful retry would show the old error and offer the saved name again.
+      window.history.replaceState(window.history.state, "", window.location.pathname);
     } else {
       withStorage((storage) => {
         storage.removeItem(STORAGE_KEY);
@@ -101,12 +108,14 @@ const errorId = `${id}-error`;
       // A double tap would otherwise create the tournament twice.
       button.disabled = true;
       button.setAttribute("data-pending", "");
+      status.textContent = "Tworzę turniej…";
     });
 
     // After "back" the browser can restore the page with the button still disabled.
     window.addEventListener("pageshow", () => {
       button.disabled = false;
       button.removeAttribute("data-pending");
+      status.textContent = "";
     });
   }
 </script>
