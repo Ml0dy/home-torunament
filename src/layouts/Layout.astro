@@ -37,6 +37,13 @@ const { title = "Domowy Turniej" } = Astro.props;
   </body>
 </html>
 
+<script>
+  // After "back" the browser can restore a page as it was: with outdated data or from before signing in or out.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) window.location.reload();
+  });
+</script>
+
 <style>
   html,
   body {

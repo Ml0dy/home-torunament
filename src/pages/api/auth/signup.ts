@@ -1,20 +1,32 @@
 import type { APIRoute } from "astro";
+import type { AuthErrorCode } from "@/lib/auth-rules";
+import { parseSignUp, toAuthErrorCode } from "@/lib/services/auth";
 import { createClient } from "@/lib/supabase";
 
+export const prerender = false;
+
 export const POST: APIRoute = async (context) => {
-  const form = await context.request.formData();
-  const email = form.get("email") as string;
-  const password = form.get("password") as string;
+  const backToForm = (error: AuthErrorCode) => context.redirect(`/auth/signup?error=${error}`);
+
+  const credentials = parseSignUp(await context.request.formData());
+  if ("error" in credentials) {
+    return backToForm(credentials.error);
+  }
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
-    return context.redirect(`/auth/signup?error=${encodeURIComponent("Supabase is not configured")}`);
+    return backToForm("not-configured");
   }
-  const { error } = await supabase.auth.signUp({ email, password });
 
+  const { data, error } = await supabase.auth.signUp(credentials);
   if (error) {
-    return context.redirect(`/auth/signup?error=${encodeURIComponent(error.message)}`);
+    return backToForm(toAuthErrorCode("sign-up", error));
   }
 
-  return context.redirect("/auth/confirm-email");
+  // Happens only when "Confirm email" is turned on in Supabase: the account exists, but nobody is signed in.
+  if (!data.session) {
+    return context.redirect("/auth/signin?error=signed-up-not-in");
+  }
+
+  return context.redirect("/dashboard");
 };

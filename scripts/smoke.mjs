@@ -57,6 +57,7 @@ const otherDevice = createSession();
 const post = (session, path, form) => session(path, { method: "POST", form });
 const NOT_FOUND = "Nie znaleziono turnieju";
 const EMPTY_LIST = "Nie masz jeszcze turniejów";
+const INJECTED_TEXT = "zadzwon-pod-numer";
 let tournamentPath = "";
 let foreignBody = "";
 
@@ -76,23 +77,44 @@ const steps = [
   ["home renders in Polish", () => request("/"), { status: 200, includes: "Załóż konto" }],
   ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
   [
-    "signup creates account",
+    "signup rejects a malformed e-mail",
+    () => post(anonymous, "/api/auth/signup", { email: "not-an-email", password }),
+    { status: 302, location: "/auth/signup?error=email-invalid" },
+  ],
+  [
+    "signup rejects a too short password",
+    () => post(anonymous, "/api/auth/signup", { email, password: "12345" }),
+    { status: 302, location: "/auth/signup?error=password-too-short" },
+  ],
+  [
+    "signup creates account and opens the dashboard",
     () => post(request, "/api/auth/signup", { email, password }),
-    { status: 302, location: "/auth/confirm-email" },
-  ],
-  [
-    "signin rejects wrong password",
-    () => post(request, "/api/auth/signin", { email, password: "wrong" }),
-    { status: 302, location: "/auth/signin?error=" },
-  ],
-  [
-    "signin accepts correct password",
-    () => post(request, "/api/auth/signin", { email, password }),
     { status: 302, location: "/dashboard" },
   ],
+  [
+    "signup rejects a taken e-mail",
+    () => post(anonymous, "/api/auth/signup", { email, password }),
+    { status: 302, location: "/auth/signup?error=account-exists" },
+  ],
+  [
+    "signup explains the taken e-mail",
+    () => anonymous("/auth/signup?error=account-exists"),
+    { status: 200, includes: "Konto z tym adresem już istnieje." },
+  ],
+  [
+    "signin never shows text from the address",
+    () => anonymous(`/auth/signin?error=${INJECTED_TEXT}`),
+    { status: 200, excludes: INJECTED_TEXT },
+  ],
+  ["e-mail confirmation page is gone", () => anonymous("/auth/confirm-email"), { status: 404 }],
+  // From here on the session comes from the sign-up alone, without signing in.
   ["home recognizes the signed-in user", () => request("/"), { status: 200, includes: "Wyloguj się" }],
   ["dashboard starts with an empty list", () => request("/dashboard"), { status: 200, includes: EMPTY_LIST }],
+  ["signed-in user skips the sign-in page", () => request("/auth/signin"), { status: 302, location: "/dashboard" }],
+  ["signed-in user skips the sign-up page", () => request("/auth/signup"), { status: 302, location: "/dashboard" }],
   ["private pages are never cached", () => request("/dashboard"), { status: 200, cacheControl: "private, no-store" }],
+  // Otherwise "back" after signing up shows the home page of a signed-out visitor.
+  ["home is never cached", () => anonymous("/"), { status: 200, cacheControl: "private, no-store" }],
   [
     "blank tournament name is rejected",
     () => post(request, "/api/tournaments", { name: "   " }),
@@ -132,11 +154,6 @@ const steps = [
   [
     "second account signs up",
     () => post(otherAccount, "/api/auth/signup", { email: otherEmail, password }),
-    { status: 302, location: "/auth/confirm-email" },
-  ],
-  [
-    "second account signs in",
-    () => post(otherAccount, "/api/auth/signin", { email: otherEmail, password }),
     { status: 302, location: "/dashboard" },
   ],
   ["second account has an empty list", () => otherAccount("/dashboard"), { status: 200, includes: EMPTY_LIST }],
@@ -244,6 +261,11 @@ const steps = [
   ["owner deletes the participant", () => remove(request), { status: 204 }],
   ["deleted participant is gone", () => remove(request), notFound],
   [
+    "signin rejects wrong password",
+    () => post(otherDevice, "/api/auth/signin", { email, password: "wrong" }),
+    { status: 302, location: "/auth/signin?error=invalid-credentials" },
+  ],
+  [
     "owner signs in on another device",
     () => post(otherDevice, "/api/auth/signin", { email, password }),
     { status: 302, location: "/dashboard" },
@@ -270,12 +292,13 @@ for (const [name, run, expected] of steps) {
     (expected.location === undefined || actual.location.startsWith(expected.location)) &&
     (expected.cacheControl === undefined || actual.cacheControl === expected.cacheControl) &&
     (expected.includes === undefined || actual.body.includes(expected.includes)) &&
+    (expected.excludes === undefined || !actual.body.includes(expected.excludes)) &&
     (expected.body === undefined || actual.body === expected.body());
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${actual.status} ${actual.location}`);
   if (!ok) {
     failed++;
     console.log(
-      `      expected ${expected.status} ${expected.location ?? ""}${expected.includes ? `, page with "${expected.includes}"` : ""}${expected.body ? ", identical page" : ""}${expected.cacheControl ? `, Cache-Control: ${expected.cacheControl}` : ""}`,
+      `      expected ${expected.status} ${expected.location ?? ""}${expected.includes ? `, page with "${expected.includes}"` : ""}${expected.excludes ? `, page without "${expected.excludes}"` : ""}${expected.body ? ", identical page" : ""}${expected.cacheControl ? `, Cache-Control: ${expected.cacheControl}` : ""}`,
     );
   }
 }

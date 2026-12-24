@@ -55,7 +55,7 @@ Manual first deploy, then automatic deploys from GitHub Actions. Target is **Wor
 
 - **Login callback fails:** use a scoped `CLOUDFLARE_API_TOKEN` in your terminal instead.
 - **"Supabase nie jest skonfigurowany" banner:** a secret is missing or misnamed; repeat Phase 3.
-- **Smoke fails at sign-in with the correct password:** Confirm email is probably still on. At sign-up: check the address, then the rate limit.
+- **Smoke fails at sign-up:** if it lands on `/auth/signin?error=signed-up-not-in`, Confirm email is on. Otherwise check the address, then the rate limit.
 - **Every auth call fails:** check for a paused project or a wrong URL or key before debugging code.
 - **Error 1102 / 1027:** CPU limit / daily request cap. Check the logs before considering the paid plan.
 - **Bad first deploy:** there is no good version to roll back to, so fix and redeploy. Only you delete Workers or projects.

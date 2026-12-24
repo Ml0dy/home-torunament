@@ -23,10 +23,3 @@ const tournaments = supabase ? await listTournaments(supabase).catch(() => null)
     </div>
   </div>
 </Layout>
-
-<script>
-  // After "back" the browser can restore the page as it was, without the new tournament.
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) window.location.reload();
-  });
-</script>
