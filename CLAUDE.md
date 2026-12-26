@@ -25,6 +25,14 @@ home-tournament: a round-robin tournament web app for organizers. Astro 7 SSR on
 
 The automated tests are `scripts/schedule.test.mjs` (pure logic), `scripts/rls.mjs` (database) and `scripts/smoke.mjs` (running app). Keep domain logic (schedule generation, standings with the PRD tie-break order) as pure functions in `src/lib/services/`, testable without Astro or Supabase, and test it with Node's built-in runner (`node --test`), which loads the TypeScript file directly. Such a file may import only types through `@/`.
 
+Technical functionality is built test-first (TDD). This overrides the course block below, which calls `/10x-tdd` optional.
+
+- Applies to: domain logic, input validation, API contracts, database rules (constraints, RLS, functions) and every bug fix, which starts with a test that reproduces the bug.
+- `/10x-plan` puts this work in its own phases, marks each phase `TDD` or `implement`, and names the first failing test of every `TDD` phase in one sentence. Run `TDD` phases with `/10x-tdd`, the rest with `/10x-implement`.
+- Write the test, run it and see it fail for the right reason, and only then write the code. Expected values come from the PRD or examples worked out by hand, never from the code's output. If the PRD does not settle the expected result, ask.
+- Not test-first: layout and styling, static markup, configuration, CI and documentation. If the code of a phase already exists, use `/10x-implement` and do not call it TDD.
+- What to test and at which layer: `context/foundation/test-plan.md`.
+
 ## Configuration
 
 - `SUPABASE_URL` and `SUPABASE_KEY` are optional server secrets (@astro.config.mjs). Without them the app runs with auth disabled and shows the "Supabase nie jest skonfigurowany" banner (`src/lib/config-status.ts`). Write them to both `.env` and `.dev.vars`, then restart the dev server.
