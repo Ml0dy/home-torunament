@@ -68,6 +68,32 @@ test("the draw is random and gives every player the same chance of the first mat
   }
 });
 
+for (let count = 3; count <= 16; count++) {
+  test(`${count} players: everyone is listed first in half of their matches`, () => {
+    const players = createPlayers(count);
+    for (let i = 0; i < DRAWS; i++) {
+      const matches = drawSchedule(players).flat();
+      for (const player of players) {
+        const first = matches.filter((match) => match[0] === player).length;
+        // Everyone plays count - 1 matches; when that is odd, the halves differ by one.
+        const second = count - 1 - first;
+        assert.ok(Math.abs(first - second) <= 1, `${player} is first ${first} times and second ${second} times`);
+      }
+    }
+  });
+}
+
+test("the first matches of the rounds do not all belong to the same player", () => {
+  const players = createPlayers(8);
+  let repeated = 0;
+  for (let i = 0; i < DRAWS; i++) {
+    const openings = drawSchedule(players).map((round) => round[0]);
+    if (players.some((player) => openings.every((match) => match.includes(player)))) repeated++;
+  }
+  // By chance: 8 players * (1/4)^7 rounds, about once in 2000 draws.
+  assert.ok(repeated <= 5, `one player opens every round in ${repeated} of ${DRAWS} draws`);
+});
+
 test("the same random numbers give the same schedule", () => {
   const players = createPlayers(8);
   assert.deepEqual(

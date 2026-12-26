@@ -13,8 +13,8 @@ const MIN_PLAYERS_FOR_REST = 5;
 
 const cryptoRandomInt: RandomInt = (limit) => crypto.getRandomValues(new Uint32Array(1))[0] % limit;
 
-function shuffle(players: string[], randomInt: RandomInt): string[] {
-  const shuffled = [...players];
+function shuffle<T>(items: T[], randomInt: RandomInt): T[] {
+  const shuffled = [...items];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
@@ -38,6 +38,16 @@ function pairUp(players: string[]): Pairing[][] {
     seats = [seats[0], seats[seats.length - 1], ...seats.slice(1, -1)];
   }
   return rounds;
+}
+
+/**
+ * Lists everyone first in half of their matches, give or take one. By drawn number, the lower one is first when the
+ * numbers differ by an odd amount, and the higher one otherwise.
+ */
+function balanceSides([a, b]: Pairing, players: string[]): Pairing {
+  const difference = players.indexOf(b) - players.indexOf(a);
+  const isLowerFirst = difference % 2 !== 0;
+  return difference > 0 === isLowerFirst ? [a, b] : [b, a];
 }
 
 function sharePlayer(a: Pairing, b: Pairing): boolean {
@@ -69,7 +79,14 @@ export function drawSchedule(players: string[], randomInt: RandomInt = cryptoRan
   }
   if (new Set(players).size !== players.length) throw new RangeError("A player is listed twice");
 
-  const rounds = pairUp(shuffle(players, randomInt));
+  const drawn = shuffle(players, randomInt);
+  // Matches are shuffled too, because the player in the first seat would otherwise open every round.
+  const rounds = pairUp(drawn).map((matches) =>
+    shuffle(
+      matches.map((match) => balanceSides(match, drawn)),
+      randomInt,
+    ),
+  );
   if (players.length < MIN_PLAYERS_FOR_REST) return rounds;
   const ordered = orderForRest(rounds);
   if (!ordered) throw new Error(`No order with rest found for ${players.length} players`);
