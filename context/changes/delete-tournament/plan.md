@@ -418,10 +418,10 @@ Od merge'u fazy 1 `npm run test:rls` wymaga trzeciej zmiennej także w torze A.
 #### Automated
 
 - [x] 5.1 Wszystkie kontrole przechodzą lokalnie: `npm run lint`, `npx astro check`, `npm run test:unit`, `npm run test:rls`, `npm run build`, `npm run smoke` — 4cb95ac
-- [ ] 5.2 Joby `ci` i `smoke` są zielone na PR-ze, a artefakt ze schematem istnieje
+- [x] 5.2 Joby `ci` i `smoke` są zielone na PR-ze, a artefakt ze schematem istnieje — 48db0f7
 
 #### Manual
 
-- [ ] 5.3 Użytkownik zatwierdza drugi PR i jego merge, uzgodniony z torem A
-- [ ] 5.4 Job `deploy` na `master` pokazuje zgodność schematów i wdraża aplikację
-- [ ] 5.5 Smoke test na produkcji przechodzi, a użytkownik dostaje listę kont testowych do usunięcia
+- [x] 5.3 Użytkownik zatwierdza drugi PR i jego merge, uzgodniony z torem A — 48db0f7
+- [x] 5.4 Job `deploy` na `master` pokazuje zgodność schematów i wdraża aplikację — 48db0f7
+- [x] 5.5 Smoke test na produkcji przechodzi, a użytkownik dostaje listę kont testowych do usunięcia — 48db0f7
