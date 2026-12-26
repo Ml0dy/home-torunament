@@ -15,7 +15,7 @@ home-tournament: a round-robin tournament web app for organizers. Astro 7 SSR on
 - `npm run dev`: dev server on http://localhost:4321 (workerd). It detaches immediately; manage it with `npx astro dev status | logs | stop`.
 - `npm run lint` / `npx astro check`: type-checked ESLint and type check. Run `npx astro sync` first after changing the env schema.
 - `npm run build` / `npm run preview`: production build and its preview.
-- `npm run test:unit`: every `scripts/*.test.mjs` (`node --test`, no database or server): schedule rules for 3 to 16 players and the agent hooks. A new file with that name is picked up by the hooks and CI on its own.
+- `npm run test:unit`: every `scripts/*.test.mjs` (`node --test`, no database or server): schedule rules for 3 to 16 players, the standings with the PRD tie-break order, the result rules and the agent hooks. A new file with that name is picked up by the hooks and CI on its own.
 - `npm run test:rls`: account isolation test, straight against the local database (needs `SUPABASE_URL`, `SUPABASE_KEY` and `SUPABASE_SERVICE_ROLE_KEY` of the local Supabase in the environment; see README). Extend it for every new table.
 - `npm run check:migrations -- origin/master`: checks that committed migrations from `master` are unchanged and new ones have later timestamps. Never edit, rename or delete a migration that is on `master`, also in a revert. Only a migration that failed in production and was never applied may be edited; see README, "Deployment".
 - `npm run smoke`: auth and tournament smoke test against a running server (`BASE_URL`, default `http://localhost:4321`).
@@ -23,7 +23,7 @@ home-tournament: a round-robin tournament web app for organizers. Astro 7 SSR on
 
 ## Testing
 
-The automated tests are `scripts/schedule.test.mjs` (pure logic), `scripts/rls.mjs` (database) and `scripts/smoke.mjs` (running app). Keep domain logic (schedule generation, standings with the PRD tie-break order) as pure functions in `src/lib/services/`, testable without Astro or Supabase, and test it with Node's built-in runner (`node --test`), which loads the TypeScript file directly. Such a file may import only types through `@/`.
+The automated tests are `scripts/schedule.test.mjs`, `scripts/standings.test.mjs` and `scripts/result-rules.test.mjs` (pure logic), `scripts/rls.mjs` (database) and `scripts/smoke.mjs` (running app). Keep domain logic (schedule generation, standings with the PRD tie-break order) as pure functions in `src/lib/services/`, testable without Astro or Supabase, and test it with Node's built-in runner (`node --test`), which loads the TypeScript file directly. Such a file may import only types through `@/`.
 
 Technical functionality is built test-first (TDD). This overrides the course block below, which calls `/10x-tdd` optional.
 

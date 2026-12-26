@@ -56,7 +56,7 @@ npm run dev
 - `npm run lint:fix` - Auto-fix ESLint issues
 - `npm run format` - Run Prettier
 - `npm run smoke` - Smoke test the auth and tournament flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
-- `npm run test:unit` - Run every `scripts/*.test.mjs`: the schedule rules for 3 to 16 players and the agent hooks; needs no database or server
+- `npm run test:unit` - Run every `scripts/*.test.mjs`: the schedule rules for 3 to 16 players, the standings and their tie-breaks, the result rules and the agent hooks; needs no database or server
 - `npm run test:rls` - Test account isolation directly in the local database (see [Database migrations](#database-migrations))
 
 ## Project Structure
@@ -200,7 +200,7 @@ The first deploy and its history are recorded in `context/deployment/deploy-plan
 
 ## Smoke test
 
-`scripts/smoke.mjs` is a dependency-free Node script that walks the auth and tournament flow over HTTP: sign-up that opens the dashboard right away, sign-in, creating a tournament, the list, and a second account that must not see it. Run it against the dev server or the production preview after dependency upgrades:
+`scripts/smoke.mjs` is a dependency-free Node script that walks the auth and tournament flow over HTTP: sign-up that opens the dashboard right away, sign-in, creating a tournament, the list, the schedule, saving a result, the standings, and a second account that must not see any of it. Run it against the dev server or the production preview after dependency upgrades:
 
 ```bash
 npm run dev            # or: npm run build && npm run preview

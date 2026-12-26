@@ -1,5 +1,5 @@
 // Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together,
-// and that one account never sees or changes another account's tournaments, participants and schedules.
+// and that one account never sees or changes another account's tournaments, participants, schedules and results.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
@@ -97,6 +97,33 @@ const showResults = async (answer) => {
   return { ...response, body: results?.join(" ") ?? response.body };
 };
 const FIRST_RESULT = `11:7${" -".repeat(9)}`;
+
+// The page after the first result. `firstMatch` comes from the answer of the API.
+const playerNames = ["Ala", "Olek", "Żaneta", "Łukasz", "Ewa"];
+let firstMatch;
+const nameOf = (id) => playerNames[playerIds.indexOf(id)];
+const toText = (html) =>
+  html
+    .replace(/<!--.*?-->/gs, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+/** The first row of the standings, the first match and the place of the match marked as next. */
+const showProgress = async (answer) => {
+  const { status, location, body } = await answer;
+  const standings = body.slice(body.indexOf("standings-heading"), body.indexOf("schedule-heading"));
+  const leader = standings.match(/<tbody.*?<tr[^>]*>(.*?)<\/tr>/s)?.[1] ?? "";
+  const matches = [...extractSchedule(body).matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, match]) => toText(match));
+  const next = matches.findIndex((match) => match.includes("Najbliższy mecz")) + 1;
+  return { status, location, body: `${toText(leader)} | ${matches[0]} | ${next}` };
+};
+const progressAfterFirstResult = {
+  status: 200,
+  body: () => {
+    const { firstId, secondId } = firstMatch ?? {};
+    return `1 ${nameOf(firstId)} 1 1 1 0 11 : 7 +4 | ${nameOf(firstId)} 11 : 7 ${nameOf(secondId)} | 2`;
+  },
+};
 
 const notFound = { status: 404, body: () => foreignApiBody };
 
@@ -462,8 +489,23 @@ const steps = [
   ["a missing score is rejected", () => saveResult(request, 11), { status: 400, includes: "score-invalid" }],
   [
     "owner saves a result and gets all matches, so nothing was saved before",
-    () => showResults(saveResult(request, 11, 7)),
+    async () => {
+      const response = await saveResult(request, 11, 7);
+      if (response.status === 200) firstMatch = JSON.parse(response.body).matches[0];
+      return showResults(response);
+    },
     { status: 200, body: () => FIRST_RESULT },
+  ],
+  [
+    "owner's page shows the result, the winner first in the standings and the next match",
+    () => showProgress(request(startedPath)),
+    progressAfterFirstResult,
+  ],
+  ["another device shows the same", () => showProgress(otherDevice(startedPath)), progressAfterFirstResult],
+  [
+    "second account still gets the same 404, without the result",
+    () => otherAccount(startedPath),
+    { status: 404, body: () => foreignBody },
   ],
   [
     "saving the same result again succeeds, e.g. after a lost answer",

@@ -2,7 +2,7 @@
 import { CircleAlert } from "lucide-react";
 import Topbar from "@/components/Topbar.astro";
 import ParticipantsEditor from "@/components/tournaments/ParticipantsEditor";
-import Schedule from "@/components/tournaments/Schedule.astro";
+import TournamentProgress from "@/components/tournaments/TournamentProgress";
 import Card from "@/components/ui/Card.astro";
 import Layout from "@/layouts/Layout.astro";
 import { formatDateTime } from "@/lib/format-date";
@@ -70,7 +70,14 @@ const isLoaded = participants !== null && (matches !== null || !tournament?.star
           )}
         </div>
 
-        {tournament && participants && matches && <Schedule participants={participants} matches={matches} />}
+        {tournament && participants && matches && (
+          <TournamentProgress
+            client:load
+            tournamentId={tournament.id}
+            participants={participants}
+            initialMatches={matches}
+          />
+        )}
         {tournament && participants && !tournament.startedAt && (
           <Card>
             <ParticipantsEditor client:load tournamentId={tournament.id} initialParticipants={participants} />
@@ -90,7 +97,7 @@ const isLoaded = participants !== null && (matches !== null || !tournament?.star
 </Layout>
 
 <script>
-  // After "back" the browser can restore the page as it was, with an outdated roster or without the schedule.
+  // After "back" the browser can restore the page as it was, with an outdated roster, results or without the schedule.
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) window.location.reload();
   });

@@ -1,6 +1,7 @@
 ---
 // An Astro component, because Astro wraps children of React components in an extra element.
 // No padding of its own: lists need rows that reach the edges.
+import { cardClass } from "@/components/ui/card-class";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -10,6 +11,6 @@ interface Props {
 const { class: className } = Astro.props;
 ---
 
-<div class:list={cn("bg-card text-card-foreground border-border rounded-lg border", className)}>
+<div class:list={cn(cardClass, className)}>
   <slot />
 </div>
