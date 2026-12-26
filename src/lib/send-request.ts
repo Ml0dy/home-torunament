@@ -18,13 +18,22 @@ export function reloadPage() {
   });
 }
 
-/** Calls the app's own API from the browser. */
-export async function sendRequest<T>(url: string, method: string, payload?: object): Promise<Answer<T>> {
+/**
+ * Calls the app's own API from the browser. After `timeoutMs` it gives up like without a connection, although the
+ * server may have saved the change, so set it only when repeating the request is safe.
+ */
+export async function sendRequest<T>(
+  url: string,
+  method: string,
+  payload?: object,
+  timeoutMs?: number,
+): Promise<Answer<T>> {
   try {
     const response = await fetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
       body: payload && JSON.stringify(payload),
+      signal: timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs),
     });
 
     // Signed out, or the data changed on another device: only a new page can show the truth.

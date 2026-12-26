@@ -57,7 +57,9 @@ export default function Schedule({
 }: Props) {
   const names = new Map(participants.map(({ id, name }) => [id, name]));
   const ids = [...names.keys()];
-  const rounds = [...Map.groupBy(matches, ({ round }) => round)].map(([number, roundMatches]) => {
+  // Not `Map.groupBy`: phones with iOS 16 do not have it.
+  const rounds = [...new Set(matches.map(({ round }) => round))].map((number) => {
+    const roundMatches = matches.filter(({ round }) => round === number);
     const pausing = findPausing(
       ids,
       roundMatches.map(({ firstId, secondId }): Pairing => [firstId, secondId]),

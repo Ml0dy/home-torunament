@@ -68,9 +68,11 @@ export function calculateStandings(participants: Participant[], matches: MatchRe
     return tally ? [{ participant, ...tally }] : [];
   });
 
-  return [...Map.groupBy(standings, ({ points }) => points)]
-    .sort(([a], [b]) => b - a)
-    .flatMap(([, group]) => {
+  // Not `Map.groupBy`: phones with iOS 16 do not have it, and this also runs in the browser.
+  return [...new Set(standings.map(({ points }) => points))]
+    .sort((a, b) => b - a)
+    .flatMap((level) => {
+      const group = standings.filter(({ points }) => points === level);
       // Without a played match inside the group everyone has zeros here, so these criteria decide nothing.
       const mini = countResults(
         group.map(({ participant }) => participant.id),

@@ -83,16 +83,16 @@ for (let count = 3; count <= 16; count++) {
   });
 }
 
-test("the first matches of the rounds do not all belong to the same player", () => {
-  const players = createPlayers(8);
-  let repeated = 0;
-  for (let i = 0; i < DRAWS; i++) {
-    const openings = drawSchedule(players).map((round) => round[0]);
-    if (players.some((player) => openings.every((match) => match.includes(player)))) repeated++;
-  }
-  // By chance: 8 players * (1/4)^7 rounds, about once in 2000 draws.
-  assert.ok(repeated <= 5, `one player opens every round in ${repeated} of ${DRAWS} draws`);
-});
+for (let count = 3; count <= 16; count++) {
+  test(`${count} players: nobody plays in the first match of every round`, () => {
+    const players = createPlayers(count);
+    for (let i = 0; i < DRAWS; i++) {
+      const openings = drawSchedule(players).map((round) => round[0]);
+      const always = players.find((player) => openings.every((match) => match.includes(player)));
+      assert.equal(always, undefined, `${always} opens every round`);
+    }
+  });
+}
 
 test("the same random numbers give the same schedule", () => {
   const players = createPlayers(8);

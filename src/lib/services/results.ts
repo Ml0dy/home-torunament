@@ -75,10 +75,10 @@ export async function saveResult(
   if (error) fail("save", error);
 
   const matches = await listMatches(supabase, parsedTournamentId);
-  if (saved.length > 0) return { matches };
-
   const match = matches.find(({ id }) => id === parsedMatchId);
+  // Also when the tournament was deleted right after the save.
   if (!match) return { error: "not-found" };
+  if (saved.length > 0) return { matches };
   if (match.firstScore === firstScore && match.secondScore === secondScore) return { matches };
   const message = `Ten mecz ma już wynik ${match.firstScore} : ${match.secondScore}. Nie zapisano ${firstScore} : ${secondScore}.`;
   return { error: "result-exists", conflict: { message, matches } };
