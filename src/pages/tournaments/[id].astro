@@ -1,6 +1,7 @@
 ---
 import { CircleAlert } from "lucide-react";
 import Topbar from "@/components/Topbar.astro";
+import DeleteTournament from "@/components/tournaments/DeleteTournament";
 import ParticipantsEditor from "@/components/tournaments/ParticipantsEditor";
 import Schedule from "@/components/tournaments/Schedule.astro";
 import Card from "@/components/ui/Card.astro";
@@ -83,6 +84,14 @@ const isLoaded = participants !== null && (matches !== null || !tournament?.star
               Nie udało się wczytać {tournament.startedAt ? "terminarza" : "uczestników"}. Odśwież stronę.
             </p>
           </Card>
+        )}
+        {tournament && (
+          <DeleteTournament
+            client:load
+            tournamentId={tournament.id}
+            name={tournament.name}
+            started={tournament.startedAt !== null}
+          />
         )}
       </main>
     </div>

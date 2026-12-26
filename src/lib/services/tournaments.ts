@@ -28,6 +28,13 @@ export function getFormErrorMessage(code: string | null) {
     : null;
 }
 
+const NOTICES: Partial<Record<string, string>> = { "tournament-deleted": "Turniej został usunięty." };
+
+/** What has just happened on another page. As above, text from the URL is never shown. */
+export function getNoticeMessage(code: string | null) {
+  return code !== null && Object.hasOwn(NOTICES, code) ? (NOTICES[code] ?? null) : null;
+}
+
 export function parseTournamentName(value: unknown): { name: string } | { error: TournamentFormError } {
   const result = nameSchema.safeParse(value);
   if (result.success) return { name: result.data };

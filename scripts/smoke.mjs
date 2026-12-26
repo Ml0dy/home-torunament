@@ -81,7 +81,8 @@ const startedNameRetyped = `żółty start ${runId}`;
 let startedPath = "";
 const playerIds = [];
 let schedule = "";
-const extractSchedule = (body) => body.slice(body.indexOf("schedule-heading"), body.indexOf("</main>"));
+// Up to the first interactive component below it, because those get different ids on every page load.
+const extractSchedule = (body) => body.slice(body.indexOf("schedule-heading")).split(/<astro-island|<\/main>/)[0];
 // Deleted before the start.
 let unstartedPath = "";
 const alreadyStarted = { status: 409, includes: "tournament-started" };
@@ -468,6 +469,16 @@ const steps = [
     { status: 204 },
   ],
   ["deleted tournament looks like a missing one", () => request(unstartedPath), { status: 404, includes: NOT_FOUND }],
+  [
+    "list confirms the deletion",
+    () => request("/dashboard?notice=tournament-deleted"),
+    { status: 200, includes: "Turniej został usunięty." },
+  ],
+  [
+    "list never shows text from the address",
+    () => request(`/dashboard?notice=${INJECTED_TEXT}`),
+    { status: 200, excludes: INJECTED_TEXT },
+  ],
   ["signout clears session", () => post(request, "/api/auth/signout"), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
   [

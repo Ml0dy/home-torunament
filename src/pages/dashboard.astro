@@ -1,11 +1,14 @@
 ---
+import { CircleCheck } from "lucide-react";
 import Topbar from "@/components/Topbar.astro";
 import CreateTournamentForm from "@/components/tournaments/CreateTournamentForm.astro";
 import TournamentList from "@/components/tournaments/TournamentList.astro";
+import Card from "@/components/ui/Card.astro";
 import Layout from "@/layouts/Layout.astro";
-import { getFormErrorMessage, listTournaments } from "@/lib/services/tournaments";
+import { getFormErrorMessage, getNoticeMessage, listTournaments } from "@/lib/services/tournaments";
 
 const formError = getFormErrorMessage(Astro.url.searchParams.get("error"));
+const notice = getNoticeMessage(Astro.url.searchParams.get("notice"));
 const { supabase } = Astro.locals;
 const tournaments = supabase ? await listTournaments(supabase).catch(() => null) : null;
 ---
@@ -17,9 +20,26 @@ const tournaments = supabase ? await listTournaments(supabase).catch(() => null)
 
       <main class="space-y-6">
         <h1 class="text-3xl font-bold">Moje turnieje</h1>
+        {notice && (
+          <Card class="p-4">
+            <p role="status" class="flex items-center gap-2">
+              <CircleCheck className="text-primary size-5 shrink-0" aria-hidden="true" />
+              {notice}
+            </p>
+          </Card>
+        )}
         <CreateTournamentForm id="create-tournament" error={formError} />
         <TournamentList tournaments={tournaments} />
       </main>
     </div>
   </div>
 </Layout>
+
+<script>
+  // Shown once: neither a reload nor "back" should repeat the message.
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("notice")) {
+    url.searchParams.delete("notice");
+    window.history.replaceState(window.history.state, "", url);
+  }
+</script>
