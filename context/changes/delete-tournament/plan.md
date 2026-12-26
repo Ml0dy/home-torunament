@@ -69,7 +69,7 @@ Baza pozwala właścicielowi usunąć własny turniej jedyną drogą, funkcją `
 **Contract**: `public.delete_tournament(p_tournament_id uuid, p_name text default null) returns void`, `security definer`, `search_path = ''`, właściciel sprawdzany przez `auth.uid()`. Prawo wykonania ma tylko `authenticated`; `public` i `anon` je tracą. Błędy z kodem `P0001`:
 
 - `tournament_not_found`: turniej nie istnieje albo należy do kogoś innego.
-- `tournament_name_mismatch`: turniej jest rozpoczęty, a nazwy brakuje lub się nie zgadza. Porównanie pomija wielkość liter, spacje na brzegach i różnice zapisu Unicode.
+- `tournament_name_mismatch`: turniej jest rozpoczęty, a nazwy brakuje lub się nie zgadza. Porównanie pomija wielkość liter, spacje na brzegach, niewidoczne znaki i różnice zapisu Unicode, a ciąg spacji w środku liczy jako jedną (dodane po przeglądzie fazy 1, F1).
 
 Przed startem nazwa nie jest sprawdzana. Kolejność blokad jak w „Critical Implementation Details”.
 
@@ -369,11 +369,11 @@ Od merge'u fazy 1 `npm run test:rls` wymaga trzeciej zmiennej także w torze A.
 
 #### Automated
 
-- [x] 1.1 Migracja nakłada się na lokalną bazę: `npx supabase migration up`
-- [x] 1.2 Test bazy przechodzi: `npm run test:rls`
-- [x] 1.3 Test dodawania i usuwania naraz wykrywa `deadlock detected` po tymczasowym usunięciu blokady turnieju z lokalnej funkcji
-- [ ] 1.4 Historia migracji jest poprawna: `npm run check:migrations -- origin/master`
-- [x] 1.5 Lint, typy i testy jednostkowe przechodzą: `npm run lint`, `npx astro check`, `npm run test:unit`
+- [x] 1.1 Migracja nakłada się na lokalną bazę: `npx supabase migration up` — 85c5b11
+- [x] 1.2 Test bazy przechodzi: `npm run test:rls` — 85c5b11
+- [x] 1.3 Test dodawania i usuwania naraz wykrywa `deadlock detected` po tymczasowym usunięciu blokady turnieju z lokalnej funkcji — 85c5b11
+- [x] 1.4 Historia migracji jest poprawna: `npm run check:migrations -- origin/master` — 85c5b11
+- [x] 1.5 Lint, typy i testy jednostkowe przechodzą: `npm run lint`, `npx astro check`, `npm run test:unit` — 85c5b11
 
 #### Manual
 

@@ -2,6 +2,21 @@
 -- Clients get this function instead of the delete grant: a plain delete would skip the name and could deadlock
 -- with a participant being added.
 
+-- Names that look the same on the page must match: invisible characters are dropped, any run of spaces, also
+-- non-breaking ones, counts as one, and letter case does not matter.
+create function public.comparable_name(p_name text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select lower(normalize(btrim(
+    regexp_replace(regexp_replace(p_name, '[\u200B\u2060\uFEFF]', '', 'g'), '[\s\u00A0\u2007\u202F]+', ' ', 'g')
+  ), nfc));
+$$;
+
+revoke all on function public.comparable_name(text) from public, anon, authenticated;
+
 -- `p_name` confirms the deletion of a started tournament; before the start it is ignored.
 -- Security definer, because clients cannot delete tournaments directly. It bypasses RLS, so it has to check the owner itself.
 create function public.delete_tournament(p_tournament_id uuid, p_name text default null)
@@ -26,7 +41,7 @@ begin
   -- Read only now: another device may have started the tournament while this one was waiting.
   select * into v_tournament from public.tournaments where id = p_tournament_id;
   if v_tournament.started_at is not null
-    and lower(normalize(btrim(p_name), nfc)) is distinct from lower(normalize(v_tournament.name, nfc))
+    and public.comparable_name(p_name) is distinct from public.comparable_name(v_tournament.name)
   then
     raise exception 'tournament_name_mismatch' using errcode = 'P0001';
   end if;

@@ -575,6 +575,11 @@ check(
 const deletedAgain = await rpcDelete(a.token, doomed, NAME);
 check("a deleted tournament looks like a missing one", sameAnswer(deletedAgain, missingDelete), deletedAgain);
 
+// Two inner spaces, a non-breaking space and an invisible character, e.g. pasted from a chat: the page shows them as "Piątek z Żanetą".
+const pasted = await prepareStarted(a.token, "Piątek  z\u00a0Żane\u200btą");
+const retyped = await rpcDelete(a.token, pasted, "piątek z żanetą");
+check("a started tournament is deleted with its name as the page shows it", retyped.status === 204, retyped);
+
 const c = await signUp("c");
 const orphan = await prepareStarted(c.token, NAME);
 const orphanBefore = sizes(await stored(orphan));
