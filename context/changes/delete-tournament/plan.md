@@ -417,7 +417,7 @@ Od merge'u fazy 1 `npm run test:rls` wymaga trzeciej zmiennej także w torze A.
 
 #### Automated
 
-- [x] 5.1 Wszystkie kontrole przechodzą lokalnie: `npm run lint`, `npx astro check`, `npm run test:unit`, `npm run test:rls`, `npm run build`, `npm run smoke`
+- [x] 5.1 Wszystkie kontrole przechodzą lokalnie: `npm run lint`, `npx astro check`, `npm run test:unit`, `npm run test:rls`, `npm run build`, `npm run smoke` — 4cb95ac
 - [ ] 5.2 Joby `ci` i `smoke` są zielone na PR-ze, a artefakt ze schematem istnieje
 
 #### Manual
