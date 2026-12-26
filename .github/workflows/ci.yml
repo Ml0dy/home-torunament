@@ -62,7 +62,7 @@ jobs:
       - name: Start local Supabase
         run: |
           supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
-          supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' > supabase.env
+          supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=' > supabase.env
       - name: Configure secrets for build and preview
         run: |
           source supabase.env
@@ -71,7 +71,7 @@ jobs:
       - name: Test account isolation in the database
         run: |
           source supabase.env
-          SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" npm run test:rls
+          SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npm run test:rls
       - run: npm run build
       - name: Run smoke test against production preview
         run: |
