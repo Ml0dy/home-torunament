@@ -393,25 +393,25 @@ Od merge'u fazy 1 `npm run test:rls` wymaga trzeciej zmiennej także w torze A.
 
 #### Automated
 
-- [x] 3.1 Lint, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build`
-- [x] 3.2 Smoke test z krokami komunikatu na liście przechodzi: `npm run smoke`
-- [x] 3.3 Zmiana w `src/pages/tournaments/[id].astro` obejmuje tylko import i jeden element
+- [x] 3.1 Lint, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build` — 29b8e78
+- [x] 3.2 Smoke test z krokami komunikatu na liście przechodzi: `npm run smoke` — 29b8e78
+- [x] 3.3 Zmiana w `src/pages/tournaments/[id].astro` obejmuje tylko import i jeden element — 29b8e78
 
 #### Manual
 
-- [x] 3.4 Na szerokości 375 px usunięcie przed startem i po starcie działa bez poziomego przewijania, także z nazwą na 80 znaków
-- [x] 3.5 „Wstecz” po usunięciu nie pokazuje usuniętego turnieju ani na jego stronie, ani na liście
-- [x] 3.6 Dwa okna: start w jednym i usunięcie w drugim prowadzi do prośby o nazwę
-- [x] 3.7 Przy wyłączonej sieci pojawia się komunikat, a wpisana nazwa zostaje
-- [x] 3.8 Klawiatura: fokus na pytaniu, Escape anuluje, fokus wraca na przycisk
+- [x] 3.4 Na szerokości 375 px usunięcie przed startem i po starcie działa bez poziomego przewijania, także z nazwą na 80 znaków — 29b8e78
+- [x] 3.5 „Wstecz” po usunięciu nie pokazuje usuniętego turnieju ani na jego stronie, ani na liście — 29b8e78
+- [x] 3.6 Dwa okna: start w jednym i usunięcie w drugim prowadzi do prośby o nazwę — 29b8e78
+- [x] 3.7 Przy wyłączonej sieci pojawia się komunikat, a wpisana nazwa zostaje — 29b8e78
+- [x] 3.8 Klawiatura: fokus na pytaniu, Escape anuluje, fokus wraca na przycisk — 29b8e78
 
 ### Phase 4: Porównanie schematów
 
 #### Automated
 
-- [ ] 4.1 Testy porównania przechodzą: `npm run test:unit`
-- [ ] 4.2 Dwa zrzuty lokalnej bazy są zgodne, a zrzut z ręcznie zmienionym prawem w pliku daje kod 1
-- [ ] 4.3 Lint przechodzi: `npm run lint`
+- [x] 4.1 Testy porównania przechodzą: `npm run test:unit`
+- [x] 4.2 Dwa zrzuty lokalnej bazy są zgodne, a zrzut z ręcznie zmienionym prawem w pliku daje kod 1
+- [x] 4.3 Lint przechodzi: `npm run lint`
 
 ### Phase 5: Bramka przy wdrożeniu i dokumentacja
 
