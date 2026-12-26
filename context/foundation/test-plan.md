@@ -53,7 +53,7 @@ Etapy 1, 3 i 4 powstają w ramach wycinków roadmapy, w ich własnych folderach 
 | 1   | Poprawna tabela (z S-04)          | Udowodnić, że kolejność w tabeli wynika z zasad PRD, a obce konto nie widzi ani nie zmienia wyników | #1, #6        | unit + integration       | not started | first-result-live-standings (do założenia) |
 | 2   | Aplikacja w przeglądarce          | Udowodnić, że cały wieczór da się poprowadzić na ekranie telefonu, także przy wolnej sieci          | #3, #4        | e2e                      | not started | testing-browser-flows (do założenia)       |
 | 3   | Korekty i dwa urządzenia (z S-05) | Udowodnić, że po dowolnych poprawkach tabela jest taka, jakby liczono ją od zera                    | #2, #4, #6    | unit + integration + e2e | not started | correct-and-clear-results (do założenia)   |
-| 4   | Baza i usuwanie (z S-06)          | Udowodnić, że baza pasuje do kodu, a usuwanie kasuje dokładnie to, co trzeba                        | #5, #6, #7    | integration + gates      | not started | delete-tournament (do założenia)           |
+| 4   | Baza i usuwanie (z S-06)          | Udowodnić, że baza pasuje do kodu, a usuwanie kasuje dokładnie to, co trzeba                        | #5, #6, #7    | integration + gates      | complete    | delete-tournament                          |
 
 Słownictwo statusów: `not started` → `change opened` → `researched` → `planned` → `implementing` → `complete`.
 
@@ -87,7 +87,7 @@ Stan obecny: mało testów, ale w ważnych miejscach (terminarz, izolacja kont, 
 | smoke na zbudowanej aplikacji             | local + CI           | required                  | zepsute ścieżki przez serwer                 |
 | e2e na kluczowych ścieżkach               | CI on PR             | required after §3 Phase 2 | utrata tekstu, zepsuty przepływ na telefonie |
 | kontrola historii migracji                | CI                   | required                  | zmieniona lub źle uporządkowana migracja     |
-| zgodność produkcyjnej bazy z repozytorium | przy wdrożeniu       | required after §3 Phase 4 | baza rozjechana z kodem                      |
+| zgodność produkcyjnej bazy z repozytorium | przy wdrożeniu       | required                  | baza rozjechana z kodem                      |
 | smoke na produkcji                        | ręcznie po wdrożeniu | recommended               | awarie zależne od środowiska                 |
 
 ## 6. Cookbook Patterns
@@ -103,6 +103,8 @@ Stan obecny: mało testów, ale w ważnych miejscach (terminarz, izolacja kont, 
 
 - **Location**: nowa sekcja w `scripts/rls.mjs`; obowiązkowa dla każdej nowej tabeli.
 - **Pattern**: właściciel może, drugie konto i niezalogowany nie mogą, a odpowiedź dla cudzego i nieistniejącego jest taka sama.
+- **Resztki po usunięciu**: licz wiersze kluczem serwisowym (`SUPABASE_SERVICE_ROLE_KEY` lokalnej bazy). RLS ukrywa wiersze bez turnieju, więc zwykłe konto zobaczy zero także wtedy, gdy coś zostało. Sprawdź też, że inne turnieje mają te same wiersze co wcześniej.
+- **Równoczesne operacje**: wyślij je naprawdę naraz, w wielu powtórzeniach, i dopuść tylko wyniki zgodne z zasadami; `40P01` (zakleszczenie) to zawsze błąd. Potem usuń na chwilę blokadę z lokalnej funkcji i sprawdź, że test robi się czerwony.
 - **Run locally**: `npm run test:rls` (zmienne środowiskowe w README).
 
 ### 6.3 Test nowej trasy lub strony
@@ -120,7 +122,8 @@ Stan obecny: mało testów, ale w ważnych miejscach (terminarz, izolacja kont, 
 
 ### 6.6 Notatki z etapów
 
-- Brak.
+- **Etap 4 (S-06):** samo prawo `DELETE` z kaskadą zakleszczało się z dodawaniem uczestnika, bo obie operacje brały te same blokady w odwrotnej kolejności. Dlatego usuwa tylko funkcja `delete_tournament`: najpierw wiersz turnieju, potem uczestnicy, potem blokada turnieju, jak w `start_tournament`. Nowa operacja, która zmienia kilka wierszy turnieju, musi zachować tę kolejność i mieć test równoczesnych operacji.
+- **Etap 4, zgodność bazy:** job `smoke` zapisuje schemat z migracji, a job `deploy` porównuje z nim produkcję (`scripts/check-schema.mjs`). Wyjątki dopisuj tylko razem z testem.
 
 ## 7. What We Deliberately Don't Test
 

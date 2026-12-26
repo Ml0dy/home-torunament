@@ -56,7 +56,7 @@ npm run dev
 - `npm run lint:fix` - Auto-fix ESLint issues
 - `npm run format` - Run Prettier
 - `npm run smoke` - Smoke test the auth and tournament flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
-- `npm run test:unit` - Run every `scripts/*.test.mjs`: the schedule rules for 3 to 16 players and the agent hooks; needs no database or server
+- `npm run test:unit` - Run every `scripts/*.test.mjs`: the schedule rules for 3 to 16 players, the schema comparison and the agent hooks; needs no database or server
 - `npm run test:rls` - Test account isolation directly in the local database (see [Database migrations](#database-migrations))
 
 ## Project Structure
@@ -174,7 +174,7 @@ This project deploys to [Cloudflare Workers](https://workers.cloudflare.com/).
 
 Production: https://home-tournament.jakubwosiak99.workers.dev
 
-Every merge to `master` deploys automatically, including documentation-only changes. The `deploy` job in `.github/workflows/ci.yml` runs after `ci` and `smoke` pass. It builds the app, applies new migrations to the production database and only then deploys; a failed migration stops the deploy.
+Every merge to `master` deploys automatically, including documentation-only changes. The `deploy` job in `.github/workflows/ci.yml` runs after `ci` and `smoke` pass. It builds the app, applies new migrations to the production database, checks that its schema matches the migrations and only then deploys; a failed migration or a difference stops the deploy.
 
 It needs these GitHub Actions secrets:
 
@@ -192,6 +192,12 @@ Never edit, rename or delete a migration that is on `master`, also when revertin
 
 The one exception is a migration that failed in production and was never applied. It blocks all later ones, so fix it in the same file: check in the log of the failed `deploy` job that this migration caused the error, then add the line `-- never applied: <URL of that run>` to the file. The check accepts an edit only with a new line like this.
 
+Change the production schema only through migrations. If someone changes it by hand, the step "Check that the production schema matches the migrations" (`scripts/check-schema.mjs`) stops the deploy, and the previous app version keeps running. The step only reads the `public` schema, never data. Its log shows each statement that is `MISSING` in production or `EXTRA` there; a changed function or policy appears as both. Then:
+
+- **The manual change should stay:** write it as a new migration. It runs on production too, where the change already exists, so it must not fail there (`create or replace`, `if not exists`, `drop policy if exists` before `create policy`).
+- **The manual change should go:** the project owner reverts it in the Supabase dashboard, then re-runs the failed job.
+- **Nobody changed anything:** it is a permanent difference between local and hosted Supabase. Add it to `IGNORED` in `scripts/check-schema.mjs`, as narrowly as possible, with a test in `scripts/check-schema.test.mjs`.
+
 The running app reads `SUPABASE_URL` and `SUPABASE_KEY` from Workers secrets. Set them with `npx wrangler secret put <NAME>`; a deploy without them fails.
 
 To deploy by hand, run `npm run build && npx wrangler deploy`. This skips database migrations, so use it only when the production database is already up to date. To return to the previous version, run `npx wrangler rollback`; it does not undo database changes. Fix a bad migration with another migration.
@@ -200,7 +206,7 @@ The first deploy and its history are recorded in `context/deployment/deploy-plan
 
 ## Smoke test
 
-`scripts/smoke.mjs` is a dependency-free Node script that walks the auth and tournament flow over HTTP: sign-up that opens the dashboard right away, sign-in, creating a tournament, the list, and a second account that must not see it. Run it against the dev server or the production preview after dependency upgrades:
+`scripts/smoke.mjs` is a dependency-free Node script that walks the auth and tournament flow over HTTP: sign-up that opens the dashboard right away, sign-in, creating, starting and deleting a tournament, the list, and a second account that must not see it. Run it against the dev server or the production preview after dependency upgrades:
 
 ```bash
 npm run dev            # or: npm run build && npm run preview
@@ -215,7 +221,7 @@ Hosted Supabase rejects `example.com` addresses, so set `SMOKE_EMAIL` when testi
 BASE_URL=https://home-tournament.jakubwosiak99.workers.dev SMOKE_EMAIL=smoke@home-tournament.jakubwosiak99.workers.dev npm run smoke
 ```
 
-Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smoke+smoke-<timestamp>-b@…`, and two tournaments. Delete the accounts in Supabase under Authentication → Users; the tournaments go with their owner.
+Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smoke+smoke-<timestamp>-b@…`, and one tournament. Delete the accounts in Supabase under Authentication → Users; the tournament goes with its owner.
 
 > **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
 
@@ -224,8 +230,8 @@ Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smok
 GitHub Actions runs `ci` and `smoke` on every push and PR to `master`, and `deploy` only on pushes to `master`:
 
 - **ci** — migration history check (pull requests only), lint, `astro check`, the unit tests and build. The build needs no Supabase secrets; it only warns that they are missing.
-- **smoke** — starts a local Supabase via the Supabase CLI, runs `npm run test:rls`, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
-- **deploy** — after both jobs pass, builds, applies database migrations, runs `wrangler deploy` and checks that production responds. One deploy runs at a time.
+- **smoke** — starts a local Supabase via the Supabase CLI, saves the schema built from the migrations as the `expected-schema` artifact, runs `npm run test:rls`, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
+- **deploy** — after both jobs pass, builds, applies database migrations, compares the production schema with the `expected-schema` artifact, runs `wrangler deploy` and checks that production responds. One deploy runs at a time.
 
 ## License
 

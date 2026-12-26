@@ -39,6 +39,7 @@ const ERRORS = {
   "too-few": { status: 409, message: `Turniej wymaga co najmniej ${PARTICIPANTS_MIN} uczestników.` },
   "roster-changed": { status: 409, message: "Skład zmienił się w międzyczasie. Odśwież stronę." },
   "tournament-started": { status: 409, message: "Turniej już trwa, więc składu nie można zmienić." },
+  "name-mismatch": { status: 409, message: "Turniej już się rozpoczął. Aby go usunąć, wpisz jego nazwę." },
   "save-failed": { status: 500, message: "Nie udało się zapisać zmiany. Spróbuj ponownie." },
 } as const;
 
