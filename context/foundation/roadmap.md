@@ -46,7 +46,7 @@ Organizacja małego turnieju wymaga dziś dwóch narzędzi: generatora terminarz
 | S-03 | start-tournament-schedule   | rozpocząć turniej i przeglądać kompletny terminarz             | S-02          | US-01, FR-002, FR-008, FR-009         | done     |
 | S-04 | first-result-live-standings | zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę      | S-03          | US-01, FR-002, FR-010, FR-013, FR-014 | proposed |
 | S-05 | correct-and-clear-results   | poprawić lub wyczyścić wynik i nadal widzieć poprawną tabelę   | S-04          | US-01, FR-002, FR-011, FR-012, FR-013 | proposed |
-| S-06 | delete-tournament           | usunąć własny turniej z potwierdzeniem zależnym od jego stanu  | S-03          | FR-002, FR-006                        | proposed |
+| S-06 | delete-tournament           | usunąć własny turniej z potwierdzeniem zależnym od jego stanu  | S-03          | FR-002, FR-006                        | planning |
 | S-07 | instant-signup              | założyć konto i od razu pracować jako zalogowany               | —             | FR-001                                | done     |
 | S-08 | gray-green-theme            | korzystać z panelu w szaro-zielonym, sportowym wyglądzie       | S-01          | — (decyzja użytkownika)               | done     |
 
@@ -149,7 +149,7 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Usunięcia nie da się cofnąć; wycinek czeka na S-03, bo dopiero wtedy istnieje turniej w trakcie, który wymaga mocniejszego potwierdzenia.
-- **Status:** proposed
+- **Status:** planning
 
 ### S-07: Rejestracja z natychmiastowym zalogowaniem
 

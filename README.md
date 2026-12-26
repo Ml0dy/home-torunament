@@ -122,11 +122,11 @@ Tables and access rules live in `supabase/migrations/`. `npx supabase start` app
 npx supabase migration up
 ```
 
-`scripts/rls.mjs` then proves, with two accounts and an anonymous user, that nobody can read or change someone else's tournaments. It refuses to run against anything but a local Supabase:
+`scripts/rls.mjs` then proves, with two accounts and an anonymous user, that nobody can read or change someone else's tournaments, and that deleting a tournament or an account leaves nothing behind. It refuses to run against anything but a local Supabase. The service role key bypasses all access rules, so use only the local one, only for this test, and keep it out of `.env` and `.dev.vars`:
 
 ```bash
-eval "$(npx supabase status -o env 2>/dev/null | grep -E '^(API_URL|ANON_KEY)=')"
-SUPABASE_URL=$API_URL SUPABASE_KEY=$ANON_KEY npm run test:rls
+eval "$(npx supabase status -o env 2>/dev/null | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
+SUPABASE_URL=$API_URL SUPABASE_KEY=$ANON_KEY SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY npm run test:rls
 ```
 
 ### Using a cloud Supabase project instead

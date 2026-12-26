@@ -1,11 +1,11 @@
 // RLS test: proves account isolation in the database itself, bypassing the app. Local Supabase only.
-// Zero dependencies on purpose; Node runs the TypeScript file directly. SUPABASE_URL and SUPABASE_KEY come from `npx supabase status -o env` (API_URL, ANON_KEY).
+// Zero dependencies on purpose; Node runs the TypeScript file directly. The variables come from `npx supabase status -o env` (API_URL, ANON_KEY, SERVICE_ROLE_KEY).
 
 import { drawSchedule } from "../src/lib/services/schedule.ts";
 
-const { SUPABASE_URL, SUPABASE_KEY } = process.env;
-if (!SUPABASE_URL || !SUPABASE_KEY) {
-  console.error("Set SUPABASE_URL and SUPABASE_KEY of the local Supabase.");
+const { SUPABASE_URL, SUPABASE_KEY, SUPABASE_SERVICE_ROLE_KEY } = process.env;
+if (!SUPABASE_URL || !SUPABASE_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
+  console.error("Set SUPABASE_URL, SUPABASE_KEY and SUPABASE_SERVICE_ROLE_KEY of the local Supabase.");
   process.exit(1);
 }
 if (!["127.0.0.1", "localhost"].includes(new URL(SUPABASE_URL).hostname)) {
@@ -473,6 +473,175 @@ check(
   "nobody joins a tournament while it starts",
   lateAdditions.every(({ started: hasStarted, size }) => size === (hasStarted ? LIMIT - 1 : LIMIT)),
   { status: "outcomes", data: lateAdditions },
+);
+
+// --- Deletion ---
+
+const rpcDelete = (token, tournamentId, name) =>
+  request("/rest/v1/rpc/delete_tournament", {
+    method: "POST",
+    token,
+    body: { p_tournament_id: tournamentId, ...(name === undefined ? {} : { p_name: name }) },
+  });
+
+/** Everything stored for a tournament. RLS hides leftovers from their former owner, so only the service key can prove there are none. */
+async function stored(tournamentId) {
+  const [tournaments, players, matches] = await Promise.all(
+    [`${TABLE}?id`, `${PARTICIPANTS}?tournament_id`, `${MATCHES}?tournament_id`].map(async (column) => {
+      const { status, data } = await request(`${column}=eq.${tournamentId}&order=id`, {
+        token: SUPABASE_SERVICE_ROLE_KEY,
+      });
+      if (status !== 200) throw new Error(`The service key cannot read: ${status} ${JSON.stringify(data)}`);
+      return data;
+    }),
+  );
+  return { tournaments, players, matches };
+}
+const sizes = ({ tournaments, players, matches }) => [tournaments.length, players.length, matches.length].join();
+const NOTHING = "0,0,0";
+
+const unstarted = await prepare(3);
+const before = sizes(await stored(unstarted.id));
+const deleted = await rpcDelete(a.token, unstarted.id);
+const after = sizes(await stored(unstarted.id));
+check(
+  "A deletes own tournament before the start without its name, with the roster",
+  before === "1,3,0" && deleted.status === 204 && after === NOTHING,
+  { ...deleted, data: { answer: deleted.data, before, after } },
+);
+
+/** A new tournament of the given account, started, with 3 participants and 3 matches. */
+async function prepareStarted(token, name) {
+  const { id } = (await create(token, { name })).data[0];
+  const players = [];
+  for (const player of ["Ala", "Olek", "Ewa"]) players.push((await add(token, id, player)).data[0]);
+  const result = await rpcStart(token, id, draw(players));
+  if (result.status !== 204) throw new Error(`Start failed: ${result.status} ${JSON.stringify(result.data)}`);
+  return id;
+}
+const STARTED = "1,3,3";
+const sameAnswer = (x, y) => x.status === y.status && JSON.stringify(x.data) === JSON.stringify(y.data);
+
+const NAME = "Żółty Ćwierćfinał";
+const doomed = await prepareStarted(a.token, NAME);
+const waiting = await prepare(3);
+const missingDelete = await rpcDelete(b.token, crypto.randomUUID(), NAME);
+check(
+  "deleting a missing tournament says that it was not found",
+  isAppError(missingDelete, "tournament_not_found"),
+  missingDelete,
+);
+for (const [label, id, name] of [
+  ["not started", waiting.id, undefined],
+  ["started, without a name", doomed, undefined],
+  ["started, with its name", doomed, NAME],
+]) {
+  const refused = await rpcDelete(b.token, id, name);
+  check(`B gets the same answer for A's tournament (${label})`, sameAnswer(refused, missingDelete), refused);
+}
+const anonDelete = await rpcDelete(undefined, doomed, NAME);
+check("anonymous user cannot delete a tournament", anonDelete.data?.code === PERMISSION_DENIED, anonDelete);
+const directDelete = await request(`${TABLE}?id=eq.${doomed}`, { method: "DELETE", token: a.token });
+check("A cannot delete a tournament directly", directDelete.data?.code === PERMISSION_DENIED, directDelete);
+
+for (const [label, name] of [
+  ["no name", undefined],
+  ["an empty name", ""],
+  ["another name", "Żółty Ćwierćfinał 2"],
+  ["a name without Polish letters", "Zolty Cwiercfinal"],
+]) {
+  const refused = await rpcDelete(a.token, doomed, name);
+  check(`a started tournament is not deleted with ${label}`, isAppError(refused, "tournament_name_mismatch"), refused);
+}
+const untouched = [sizes(await stored(doomed)), sizes(await stored(waiting.id))];
+check("refused deletions change nothing", untouched.join(" ") === `${STARTED} 1,3,0`, {
+  status: "sizes",
+  data: untouched,
+});
+
+// Compared row by row, because equal counts could hide a wrong deletion.
+const foreign = await prepareStarted(b.token, NAME);
+const sibling = await prepareStarted(a.token, NAME);
+const others = async () => JSON.stringify(await Promise.all([foreign, sibling, five.id, waiting.id].map(stored)));
+const othersBefore = await others();
+
+const deletedStarted = await rpcDelete(a.token, doomed, "  żółty ĆWIERĆFINAŁ ".normalize("NFD"));
+const doomedLeft = sizes(await stored(doomed));
+check(
+  "A deletes a started tournament with its name in another letter case, and no row is left",
+  deletedStarted.status === 204 && doomedLeft === NOTHING,
+  { ...deletedStarted, data: { answer: deletedStarted.data, left: doomedLeft } },
+);
+const deletedAgain = await rpcDelete(a.token, doomed, NAME);
+check("a deleted tournament looks like a missing one", sameAnswer(deletedAgain, missingDelete), deletedAgain);
+
+const c = await signUp("c");
+const orphan = await prepareStarted(c.token, NAME);
+const orphanBefore = sizes(await stored(orphan));
+const accountDeleted = await request(`/auth/v1/admin/users/${c.id}`, {
+  method: "DELETE",
+  token: SUPABASE_SERVICE_ROLE_KEY,
+});
+const orphanLeft = sizes(await stored(orphan));
+check(
+  "deleting an account with a started tournament leaves no row",
+  accountDeleted.status === 200 && orphanBefore === STARTED && orphanLeft === NOTHING,
+  { ...accountDeleted, data: { answer: accountDeleted.data, orphanBefore, orphanLeft } },
+);
+const othersAfter = await others();
+check("other tournaments of A and B are untouched by all deletions", othersAfter === othersBefore, {
+  status: "rows differ",
+  data: null,
+});
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Another device starts the tournament while this one still shows the question without a name.
+// 15 participants keep the start open long enough to overlap; the delays move the deletion across it.
+const startRaces = await Promise.all(
+  Array.from({ length: 12 }, async (_, i) => {
+    const { id, roster: players } = await prepare(LIMIT - 1);
+    const matches = draw(players);
+    const [startResult, deleteResult] = await Promise.all([
+      rpcStart(a.token, id, matches),
+      wait(i * 3).then(() => rpcDelete(a.token, id)),
+    ]);
+    const left = sizes(await stored(id));
+    const startWon =
+      startResult.status === 204 && isAppError(deleteResult, "tournament_name_mismatch") && left === "1,15,105";
+    const deleteWon =
+      deleteResult.status === 204 && isAppError(startResult, "tournament_not_found") && left === NOTHING;
+    return { ok: startWon || deleteWon, startResult, deleteResult, left };
+  }),
+);
+check(
+  "a tournament started at the same time is never deleted without its name",
+  startRaces.every(({ ok }) => ok),
+  { status: "failed", data: startRaces.filter(({ ok }) => !ok).slice(0, 2) },
+);
+
+// An addition holds the advisory lock and then needs the tournament row; a deletion must not take them the other way round.
+const FOREIGN_KEY_VIOLATION = "23503";
+const additionRaces = await Promise.all(
+  Array.from({ length: 12 }, async (_, i) => {
+    const { id } = await prepare(3);
+    const batch = (from) => Array.from({ length: 4 }, (_, j) => ({ tournament_id: id, name: `Nowy ${from}-${j}` }));
+    const [deleteResult, ...additions] = await Promise.all([
+      wait(i % 6).then(() => rpcDelete(a.token, id)),
+      ...[1, 2, 3].map((from) => addMany(batch(from))),
+    ]);
+    const left = sizes(await stored(id));
+    // Added before the deletion, added too late, or refused because the tournament was already gone.
+    const isExpected = ({ status, data }) =>
+      status === 201 || data?.code === FOREIGN_KEY_VIOLATION || data?.code === PERMISSION_DENIED;
+    const ok = deleteResult.status === 204 && additions.every(isExpected) && left === NOTHING;
+    return { ok, deleteResult, additions: additions.map(({ status, data }) => data?.message ?? status), left };
+  }),
+);
+check(
+  "a deletion and simultaneous additions never block each other and leave no row",
+  additionRaces.every(({ ok }) => ok),
+  { status: "failed", data: additionRaces.filter(({ ok }) => !ok).slice(0, 2) },
 );
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll RLS checks passed");
