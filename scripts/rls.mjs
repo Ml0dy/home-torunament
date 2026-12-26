@@ -649,5 +649,142 @@ check(
   { status: "failed", data: additionRaces.filter(({ ok }) => !ok).slice(0, 2) },
 );
 
+// --- Results ---
+
+const played = await prepareStarted(a.token, "Wyniki");
+const [match, openMatch] = (await readMatches(a.token, played)).data;
+const matchPath = ({ id }) => `${MATCHES}?id=eq.${id}`;
+const saveScore = (token, path, first, second) =>
+  request(path, { method: "PATCH", token, body: { first_score: first, second_score: second } });
+const scoreOf = ({ data }) =>
+  Array.isArray(data) ? data.map((row) => `${row.first_score}:${row.second_score}`).join() : `error ${data?.code}`;
+
+const scored = await saveScore(a.token, matchPath(match), 11, 7);
+const scoredRead = await request(matchPath(match), { token: a.token });
+check("A saves a result and reads exactly the same one", scoreOf(scoredRead) === "11:7", {
+  status: scored.status,
+  data: { saved: scored.data, read: scoredRead.data },
+});
+
+const openPath = matchPath(openMatch);
+for (const [first, second] of [
+  [0, 1],
+  [999, 998],
+]) {
+  const { id } = (await readMatches(a.token, await prepareStarted(a.token, "Granica"))).data[0];
+  const accepted = await saveScore(a.token, matchPath({ id }), first, second);
+  check(`the result ${first}:${second} is accepted`, scoreOf(accepted) === `${first}:${second}`, accepted);
+}
+
+const INVALID_TEXT = "22P02";
+for (const [label, first, second, code] of [
+  ["a draw", 11, 11, CHECK_VIOLATION],
+  ["a draw without points", 0, 0, CHECK_VIOLATION],
+  ["a negative first score", -1, 5, CHECK_VIOLATION],
+  ["a negative second score", 5, -1, CHECK_VIOLATION],
+  ["a first score of 1000", 1000, 5, CHECK_VIOLATION],
+  ["a second score of 1000", 5, 1000, CHECK_VIOLATION],
+  ["only the first score", 11, null, CHECK_VIOLATION],
+  ["only the second score", null, 11, CHECK_VIOLATION],
+  ["a fraction", 1.5, 0, INVALID_TEXT],
+]) {
+  const rejected = await saveScore(a.token, openPath, first, second);
+  check(`database rejects ${label}`, rejected.data?.code === code, rejected);
+}
+
+// The owner may write the result and nothing else, also when both come in one request.
+for (const [column, value] of [
+  ["round", 9],
+  ["position", 9],
+  ["first_participant_id", match.second_participant_id],
+  ["second_participant_id", match.first_participant_id],
+  ["tournament_id", five.id],
+  ["id", crypto.randomUUID()],
+]) {
+  const denied = await request(openPath, {
+    method: "PATCH",
+    token: a.token,
+    body: { first_score: 3, second_score: 1, [column]: value },
+  });
+  check(`A cannot change ${column} together with a result`, denied.data?.code === PERMISSION_DENIED, denied);
+}
+
+const foreignResult = await request(matchPath(match), { token: b.token });
+check("B sees no result of A", foreignResult.status === 200 && foreignResult.data.length === 0, foreignResult);
+const missingScore = await saveScore(b.token, matchPath({ id: crypto.randomUUID() }), 1, 0);
+check(
+  "saving a missing match matches no row",
+  missingScore.status === 200 && scoreOf(missingScore) === "",
+  missingScore,
+);
+for (const [label, path] of [
+  ["a played match", matchPath(match)],
+  ["an unplayed match", openPath],
+]) {
+  const refused = await saveScore(b.token, path, 1, 0);
+  check(`B gets the same answer for ${label} of A`, sameAnswer(refused, missingScore), refused);
+}
+// It reaches for every match in the database; only the policy keeps it to B's own ones.
+const sweeping = await saveScore(b.token, `${MATCHES}?round=gte.1`, 1, 0);
+check(
+  "B's save aimed at every match changes only B's own ones",
+  sweeping.data?.length === 3 && sweeping.data.every((row) => row.tournament_id === foreign),
+  { status: sweeping.status, data: sweeping.data?.length ?? sweeping.data },
+);
+const anonScore = await saveScore(undefined, openPath, 1, 0);
+check("anonymous user cannot save a result", anonScore.data?.code === PERMISSION_DENIED, anonScore);
+const anonResult = await request(matchPath(match));
+check("anonymous user cannot read a result", anonResult.data?.code === PERMISSION_DENIED, anonResult);
+
+const afterAttempts = await readMatches(a.token, played);
+check(
+  "after all refused attempts A's results are unchanged",
+  scoreOf(afterAttempts) === "11:7,null:null,null:null",
+  afterAttempts,
+);
+
+// The app saves a result only when the match has none, so a confirmed one never disappears silently.
+const contested = await prepare(5);
+await rpcStart(a.token, contested.id, draw(contested.roster));
+const scoreRaces = await Promise.all(
+  (await readMatches(a.token, contested.id)).data.map(async (contestedMatch) => {
+    const path = `${matchPath(contestedMatch)}&first_score=is.null`;
+    const results = await Promise.all([1, 2, 3, 4, 5].map((first) => saveScore(a.token, path, first, 0)));
+    const winners = results.filter(({ status, data }) => status === 200 && data.length === 1);
+    const final = scoreOf(await request(matchPath(contestedMatch), { token: a.token }));
+    const ok = results.every(({ status }) => status === 200) && winners.length === 1 && scoreOf(winners[0]) === final;
+    return { ok, winners: winners.map(scoreOf), final };
+  }),
+);
+check(
+  "of simultaneous different results exactly one is saved and stays",
+  scoreRaces.length === 10 && scoreRaces.every(({ ok }) => ok),
+  { status: "failed", data: scoreRaces.filter(({ ok }) => !ok).slice(0, 2) },
+);
+
+// A save locks only its match, and a deletion takes the matches last, so neither may wait for the other in a circle.
+const deletionRaces = await Promise.all(
+  Array.from({ length: 6 }, async (_, i) => {
+    const { id, roster: players } = await prepare(8);
+    await rpcStart(a.token, id, draw(players));
+    const saves = (await readMatches(a.token, id)).data.map((row, j) =>
+      wait(j % 7).then(() => saveScore(a.token, matchPath(row), 1, 0)),
+    );
+    const [deleteResult, ...saveResults] = await Promise.all([
+      wait(i * 2).then(() => rpcDelete(a.token, id, "Start 8")),
+      ...saves,
+    ]);
+    const left = sizes(await stored(id));
+    const ok = deleteResult.status === 204 && saveResults.every(({ status }) => status === 200) && left === NOTHING;
+    const refused = saveResults.filter(({ status }) => status !== 200).slice(0, 1);
+    return { ok, deleteResult, refused, left };
+  }),
+);
+check(
+  "a deletion and simultaneous results never block each other and leave no row",
+  deletionRaces.every(({ ok }) => ok),
+  { status: "failed", data: deletionRaces.filter(({ ok }) => !ok).slice(0, 2) },
+);
+
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll RLS checks passed");
 process.exit(failed ? 1 : 0);

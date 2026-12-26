@@ -350,19 +350,19 @@ Migracja dodaje puste kolumny, więc trwające turnieje działają dalej, a ich 
 
 #### Automated
 
-- [x] 1.1 Testy tabeli i najbliższego meczu przechodzą: `npm run test:unit`
-- [x] 1.2 Test wykrywa celowe pominięcie każdego z kryteriów 2–6 oraz ponowne liczenie mini-tabeli, po czym kod jest przywrócony
-- [x] 1.3 Lint i typy przechodzą: `npm run lint`, `npx astro check`
+- [x] 1.1 Testy tabeli i najbliższego meczu przechodzą: `npm run test:unit` — cfbf3e4
+- [x] 1.2 Test wykrywa celowe pominięcie każdego z kryteriów 2–6 oraz ponowne liczenie mini-tabeli, po czym kod jest przywrócony — cfbf3e4
+- [x] 1.3 Lint i typy przechodzą: `npm run lint`, `npx astro check` — cfbf3e4
 
 ### Phase 2: Baza i izolacja wyników
 
 #### Automated
 
 - [ ] 2.1 `origin/master` z migracją S-06 jest dołączony, a nowa migracja ma późniejszy znacznik: `npm run check:migrations -- origin/master`
-- [ ] 2.2 Migracja nakłada się na lokalną bazę: `npx supabase migration up`
-- [ ] 2.3 Test bazy przechodzi razem z testami S-06: `npm run test:rls`
-- [ ] 2.4 Test bazy wykrywa celowo osłabioną politykę, zbyt szerokie prawo i brak każdego ograniczenia, po czym reguły są przywrócone
-- [ ] 2.5 Dotychczasowe `npm run test:unit` i `npm run smoke` przechodzą
+- [x] 2.2 Migracja nakłada się na lokalną bazę: `npx supabase migration up`
+- [x] 2.3 Test bazy przechodzi razem z testami S-06: `npm run test:rls`
+- [x] 2.4 Test bazy wykrywa celowo osłabioną politykę, zbyt szerokie prawo i brak każdego ograniczenia, po czym reguły są przywrócone
+- [x] 2.5 Dotychczasowe `npm run test:unit` i `npm run smoke` przechodzą
 
 ### Phase 3: API zapisu wyniku
 
