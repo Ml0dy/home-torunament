@@ -3,7 +3,7 @@ project: "Domowy Turniej (Liga)"
 version: 1
 status: draft
 created: 2026-12-23
-updated: 2026-12-24
+updated: 2026-12-26
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -43,7 +43,7 @@ Organizacja małego turnieju wymaga dziś dwóch narzędzi: generatora terminarz
 | ---- | --------------------------- | -------------------------------------------------------------- | ------------- | ------------------------------------- | ----------- |
 | S-01 | own-tournaments             | utworzyć turniej i zobaczyć listę wyłącznie własnych turniejów | —             | FR-002, FR-003, FR-004                | done        |
 | S-02 | tournament-participants     | ułożyć skład turnieju przed startem                            | S-01          | US-01, FR-002, FR-007                 | done        |
-| S-03 | start-tournament-schedule   | rozpocząć turniej i przeglądać kompletny terminarz             | S-02          | US-01, FR-002, FR-008, FR-009         | in-progress |
+| S-03 | start-tournament-schedule   | rozpocząć turniej i przeglądać kompletny terminarz             | S-02          | US-01, FR-002, FR-008, FR-009         | done        |
 | S-04 | first-result-live-standings | zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę      | S-03          | US-01, FR-002, FR-010, FR-013, FR-014 | proposed    |
 | S-05 | correct-and-clear-results   | poprawić lub wyczyścić wynik i nadal widzieć poprawną tabelę   | S-04          | US-01, FR-002, FR-011, FR-012, FR-013 | proposed    |
 | S-06 | delete-tournament           | usunąć własny turniej z potwierdzeniem zależnym od jego stanu  | S-03          | FR-002, FR-006                        | proposed    |
@@ -113,7 +113,7 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Po starcie terminarza nie da się poprawić, więc jego poprawność dla każdej liczby graczy 3–16 trzeba potwierdzić testami automatycznymi, zanim powstaną na nim wyniki.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-04: Pierwszy wynik i tabela
 
@@ -219,3 +219,4 @@ Brak otwartych pytań. Rozstrzygnięte przez użytkownika 2026-12-23:
 - **S-01: organizator może utworzyć turniej z nazwą i zobaczyć listę wyłącznie własnych turniejów; cudzy turniej daje odpowiedź „nie znaleziono”. Strona główna i panel są po polsku.** — Archived 2026-12-24 → `context/archive/2026-12-23-own-tournaments/`. Lesson: —.
 - **S-08: organizator widzi panel w szaro-zielonym wyglądzie ze sportową czcionką z polskimi znakami, a kolejne ekrany korzystają z tych samych kolorów i wspólnych komponentów (przycisk, pole, karta).** — Archived 2026-12-24 → `context/archive/2026-12-24-gray-green-theme/`. Lesson: —.
 - **S-02: organizator może przed startem dodawać, edytować i usuwać uczestników (maksymalnie 16), a duplikat imienia jest odrzucany z komunikatem.** — Archived 2026-12-24 → `context/archive/2026-12-24-tournament-participants/`. Lesson: —.
+- **S-03: organizator może rozpocząć turniej z 3–16 uczestnikami i przeglądać wylosowany terminarz w kolejkach z informacją o pauzie; skład i terminarz są od tej chwili zablokowane.** — Archived 2026-12-26 → `context/archive/2026-12-24-start-tournament-schedule/`. Lesson: —.
