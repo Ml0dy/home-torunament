@@ -48,12 +48,12 @@ Zakres użyty do oceny częstości zmian: `src/`, `scripts/`, `supabase/migratio
 
 Etapy 1, 3 i 4 powstają w ramach wycinków roadmapy, w ich własnych folderach zmian. Osobną zmianą jest tylko etap 2.
 
-| #   | Phase name                        | Goal (one line)                                                                                     | Risks covered | Test types               | Status      | Change folder                              |
-| --- | --------------------------------- | --------------------------------------------------------------------------------------------------- | ------------- | ------------------------ | ----------- | ------------------------------------------ |
-| 1   | Poprawna tabela (z S-04)          | Udowodnić, że kolejność w tabeli wynika z zasad PRD, a obce konto nie widzi ani nie zmienia wyników | #1, #6        | unit + integration       | not started | first-result-live-standings (do założenia) |
-| 2   | Aplikacja w przeglądarce          | Udowodnić, że cały wieczór da się poprowadzić na ekranie telefonu, także przy wolnej sieci          | #3, #4        | e2e                      | not started | testing-browser-flows (do założenia)       |
-| 3   | Korekty i dwa urządzenia (z S-05) | Udowodnić, że po dowolnych poprawkach tabela jest taka, jakby liczono ją od zera                    | #2, #4, #6    | unit + integration + e2e | not started | correct-and-clear-results (do założenia)   |
-| 4   | Baza i usuwanie (z S-06)          | Udowodnić, że baza pasuje do kodu, a usuwanie kasuje dokładnie to, co trzeba                        | #5, #6, #7    | integration + gates      | complete    | delete-tournament                          |
+| #   | Phase name                        | Goal (one line)                                                                                     | Risks covered | Test types               | Status      | Change folder                            |
+| --- | --------------------------------- | --------------------------------------------------------------------------------------------------- | ------------- | ------------------------ | ----------- | ---------------------------------------- |
+| 1   | Poprawna tabela (z S-04)          | Udowodnić, że kolejność w tabeli wynika z zasad PRD, a obce konto nie widzi ani nie zmienia wyników | #1, #6        | unit + integration       | complete    | first-result-live-standings              |
+| 2   | Aplikacja w przeglądarce          | Udowodnić, że cały wieczór da się poprowadzić na ekranie telefonu, także przy wolnej sieci          | #3, #4        | e2e                      | not started | testing-browser-flows (do założenia)     |
+| 3   | Korekty i dwa urządzenia (z S-05) | Udowodnić, że po dowolnych poprawkach tabela jest taka, jakby liczono ją od zera                    | #2, #4, #6    | unit + integration + e2e | not started | correct-and-clear-results (do założenia) |
+| 4   | Baza i usuwanie (z S-06)          | Udowodnić, że baza pasuje do kodu, a usuwanie kasuje dokładnie to, co trzeba                        | #5, #6, #7    | integration + gates      | complete    | delete-tournament                        |
 
 Słownictwo statusów: `not started` → `change opened` → `researched` → `planned` → `implementing` → `complete`.
 
@@ -97,12 +97,14 @@ Stan obecny: mało testów, ale w ważnych miejscach (terminarz, izolacja kont, 
 - **Location**: `scripts/<temat>.test.mjs`; logika w `src/lib/services/`.
 - **Reference test**: `scripts/schedule.test.mjs`.
 - **Run locally**: `npm run test:unit`.
-- Wzorzec dla kolejności w tabeli: TBD — see §3 Phase 1.
+- **Wzorzec dla kolejności w tabeli**: `scripts/standings.test.mjs`. Każde kryterium z PRD ma własny przykład, w którym to ono rozstrzyga, a następne dałoby inną kolejność. Oczekiwaną kolejność policz ręcznie i zapisz obliczenia w komentarzu. Uczestników podaj w innej kolejności niż oczekiwana.
+- **Sprawdzenie testu**: usuń na chwilę każde kryterium z kodu; test ma być czerwony.
 
 ### 6.2 Test reguł i izolacji w bazie
 
 - **Location**: nowa sekcja w `scripts/rls.mjs`; obowiązkowa dla każdej nowej tabeli.
 - **Pattern**: właściciel może, drugie konto i niezalogowany nie mogą, a odpowiedź dla cudzego i nieistniejącego jest taka sama.
+- **Wzorzec dla wyniku**: sekcja „Results” w `scripts/rls.mjs`. Prawo zapisu obejmuje tylko kolumny wyniku, więc sprawdź też, że właściciel nie zmieni reszty wiersza, także razem z wynikiem. Każde ograniczenie ma odrzuconą wartość, a wartości graniczne są przyjęte. Z kilku równoczesnych zapisów udaje się dokładnie jeden.
 - **Resztki po usunięciu**: licz wiersze kluczem serwisowym (`SUPABASE_SERVICE_ROLE_KEY` lokalnej bazy). RLS ukrywa wiersze bez turnieju, więc zwykłe konto zobaczy zero także wtedy, gdy coś zostało. Sprawdź też, że inne turnieje mają te same wiersze co wcześniej.
 - **Równoczesne operacje**: wyślij je naprawdę naraz, w wielu powtórzeniach, i dopuść tylko wyniki zgodne z zasadami; `40P01` (zakleszczenie) to zawsze błąd. Potem usuń na chwilę blokadę z lokalnej funkcji i sprawdź, że test robi się czerwony.
 - **Run locally**: `npm run test:rls` (zmienne środowiskowe w README).
@@ -122,6 +124,7 @@ Stan obecny: mało testów, ale w ważnych miejscach (terminarz, izolacja kont, 
 
 ### 6.6 Notatki z etapów
 
+- **Etap 1 (S-04):** tabela nie jest zapisywana w bazie, serwer i przeglądarka liczą ją tą samą funkcją z listy meczów. Dlatego kolejność sprawdza test logiki, a smoke tylko to, że strona pokazuje wynik i zwycięzcę na pierwszym miejscu.
 - **Etap 4 (S-06):** samo prawo `DELETE` z kaskadą zakleszczało się z dodawaniem uczestnika, bo obie operacje brały te same blokady w odwrotnej kolejności. Dlatego usuwa tylko funkcja `delete_tournament`: najpierw wiersz turnieju, potem uczestnicy, potem blokada turnieju, jak w `start_tournament`. Nowa operacja, która zmienia kilka wierszy turnieju, musi zachować tę kolejność i mieć test równoczesnych operacji.
 - **Etap 4, zgodność bazy:** job `smoke` zapisuje schemat z migracji, a job `deploy` porównuje z nim produkcję (`scripts/check-schema.mjs`). Wyjątki dopisuj tylko razem z testem.
 

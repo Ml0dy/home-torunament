@@ -3,15 +3,17 @@ import Banner from "@/components/Banner.astro";
 import AuthForm from "@/components/auth/AuthForm";
 import CreateTournamentForm from "@/components/tournaments/CreateTournamentForm.astro";
 import DeleteTournament from "@/components/tournaments/DeleteTournament";
+import MatchResultForm, { EMPTY_DRAFT } from "@/components/tournaments/MatchResultForm";
 import ParticipantsEditor from "@/components/tournaments/ParticipantsEditor";
-import Schedule from "@/components/tournaments/Schedule.astro";
 import TournamentList from "@/components/tournaments/TournamentList.astro";
+import TournamentProgress from "@/components/tournaments/TournamentProgress";
 import Card from "@/components/ui/Card.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Layout from "@/layouts/Layout.astro";
+import { RESULT_RULE_MESSAGES } from "@/lib/result-rules";
 import { drawSchedule } from "@/lib/services/schedule";
-import type { Participant } from "@/types";
+import type { Match, Participant } from "@/types";
 
 const variants = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
 const sample = "Zażółć gęślą jaźń: ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż 0123456789";
@@ -40,9 +42,36 @@ const deletions = [
 ] as const;
 const drawMatches = (players: Participant[]) =>
   drawSchedule(players.map(({ id }) => id)).flatMap((round, i) =>
-    round.map(([firstId, secondId], j) => ({ id: `${i}-${j}`, round: i + 1, position: j + 1, firstId, secondId })),
+    round.map(([firstId, secondId], j) => ({
+      id: `${i}-${j}`,
+      round: i + 1,
+      position: j + 1,
+      firstId,
+      secondId,
+      firstScore: null,
+      secondScore: null,
+    })),
   );
-const four = [...participants, { id: "3", name: "W".repeat(30) }];
+/** The first matches get results, by default all of them. */
+const play = (matches: Match[], count = matches.length, base = 11) =>
+  matches.map((match, i) => (i < count ? { ...match, firstScore: base, secondScore: base - 1 - (i % 9) } : match));
+const longRoster = fullRoster.map(({ id }, i) => ({ id, name: `${"W".repeat(28)}${i + 10}` }));
+const progressStates = [
+  { name: "Brak wyników, nieparzysta liczba graczy", participants, matches: drawMatches(participants) },
+  { name: "Część wyników", participants, matches: play(drawMatches(participants), 1) },
+  { name: "Komplet wyników", participants, matches: play(drawMatches(participants)) },
+  {
+    name: "16 graczy, najdłuższe imiona i trzycyfrowe wyniki",
+    participants: longRoster,
+    matches: play(drawMatches(longRoster), 100, 999),
+  },
+];
+const typed = { ...EMPTY_DRAFT, first: "11", second: "11" };
+const formStates = [
+  { name: "Błąd pola", draft: { ...typed, error: RESULT_RULE_MESSAGES["score-draw"], invalid: true }, pending: false },
+  { name: "Trwa zapis", draft: { ...typed, second: "7" }, pending: true },
+];
+const ignore = () => undefined;
 ---
 
 <Layout title="Podgląd komponentów">
@@ -167,11 +196,36 @@ const four = [...participants, { id: "3", name: "W".repeat(30) }];
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-xl font-semibold">Terminarz</h2>
-      <h3 class="text-muted-foreground font-semibold">Nieparzysta liczba graczy</h3>
-      <Schedule participants={participants} matches={drawMatches(participants)} />
-      <h3 class="text-muted-foreground font-semibold">Parzysta liczba graczy, długie imiona</h3>
-      <Schedule participants={four} matches={drawMatches(four)} />
+      <h2 class="text-xl font-semibold">Wynik meczu</h2>
+      {formStates.map(({ name, draft, pending }) => (
+        <>
+          <h3 class="text-muted-foreground font-semibold">{name}</h3>
+          <Card class="p-4 sm:p-6">
+            <MatchResultForm
+              firstName="Tomek"
+              secondName="Aleksandra Wiśniewska-Żółć"
+              draft={draft}
+              pending={pending}
+              busy={pending}
+              onChange={ignore}
+              onSubmit={ignore}
+            />
+          </Card>
+        </>
+      ))}
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Przebieg turnieju</h2>
+      <p class="text-muted-foreground text-sm">
+        Sam wygląd, przyciski tu nie działają. Zapis wyniku sprawdź na stronie turnieju.
+      </p>
+      {progressStates.map(({ name, ...state }) => (
+        <>
+          <h3 class="text-muted-foreground font-semibold">{name}</h3>
+          <TournamentProgress tournamentId="preview" participants={state.participants} initialMatches={state.matches} />
+        </>
+      ))}
     </section>
 
     <section class="space-y-3">

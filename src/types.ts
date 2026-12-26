@@ -20,4 +20,7 @@ export interface Match {
   /** Ids of the two participants. */
   firstId: string;
   secondId: string;
+  /** Both are null until the match is played. */
+  firstScore: number | null;
+  secondScore: number | null;
 }

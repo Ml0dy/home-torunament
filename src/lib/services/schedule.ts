@@ -13,8 +13,8 @@ const MIN_PLAYERS_FOR_REST = 5;
 
 const cryptoRandomInt: RandomInt = (limit) => crypto.getRandomValues(new Uint32Array(1))[0] % limit;
 
-function shuffle(players: string[], randomInt: RandomInt): string[] {
-  const shuffled = [...players];
+function shuffle<T>(items: T[], randomInt: RandomInt): T[] {
+  const shuffled = [...items];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
@@ -40,20 +40,43 @@ function pairUp(players: string[]): Pairing[][] {
   return rounds;
 }
 
+/**
+ * Lists everyone first in half of their matches, give or take one. By drawn number, the lower one is first when the
+ * numbers differ by an odd amount, and the higher one otherwise.
+ */
+function balanceSides([a, b]: Pairing, players: string[]): Pairing {
+  const difference = players.indexOf(b) - players.indexOf(a);
+  const isLowerFirst = difference % 2 !== 0;
+  return difference > 0 === isLowerFirst ? [a, b] : [b, a];
+}
+
 function sharePlayer(a: Pairing, b: Pairing): boolean {
   return a.some((player) => b.includes(player));
 }
 
-/** Reorders matches inside rounds, so that nobody plays twice in a row at one table. Null when it is impossible. */
-function orderForRest(rounds: Pairing[][], previous?: Pairing): Pairing[][] | null {
-  if (rounds.length === 0) return [];
+/**
+ * Reorders matches inside rounds, so that nobody opens every round and, with `needsRest`, nobody plays twice in a row
+ * at one table. Null when it is impossible. `openers` played in the first match of all the rounds before.
+ */
+function orderMatches(
+  rounds: Pairing[][],
+  needsRest: boolean,
+  previous?: Pairing,
+  openers?: string[],
+): Pairing[][] | null {
+  if (rounds.length === 0) return openers?.length ? null : [];
   const [matches, ...later] = rounds;
   for (const first of matches) {
-    if (previous && sharePlayer(previous, first)) continue;
+    if (needsRest && previous && sharePlayer(previous, first)) continue;
+    const stillOpening = openers ? openers.filter((player) => first.includes(player)) : first;
     const rest = matches.filter((match) => match !== first);
-    for (const last of rest.toReversed()) {
-      const orderedLater = orderForRest(later, last);
-      if (orderedLater) return [[first, ...rest.filter((match) => match !== last), last], ...orderedLater];
+    // With 3 players a round has one match, which is the first and the last one.
+    for (const last of rest.length > 0 ? rest.toReversed() : [first]) {
+      const orderedLater = orderMatches(later, needsRest, last, stillOpening);
+      if (orderedLater) {
+        const middle = rest.filter((match) => match !== last);
+        return [last === first ? [first] : [first, ...middle, last], ...orderedLater];
+      }
     }
   }
   return null;
@@ -69,10 +92,16 @@ export function drawSchedule(players: string[], randomInt: RandomInt = cryptoRan
   }
   if (new Set(players).size !== players.length) throw new RangeError("A player is listed twice");
 
-  const rounds = pairUp(shuffle(players, randomInt));
-  if (players.length < MIN_PLAYERS_FOR_REST) return rounds;
-  const ordered = orderForRest(rounds);
-  if (!ordered) throw new Error(`No order with rest found for ${players.length} players`);
+  const drawn = shuffle(players, randomInt);
+  // Matches are shuffled too, because the player in the first seat would otherwise open most rounds.
+  const rounds = pairUp(drawn).map((matches) =>
+    shuffle(
+      matches.map((match) => balanceSides(match, drawn)),
+      randomInt,
+    ),
+  );
+  const ordered = orderMatches(rounds, players.length >= MIN_PLAYERS_FOR_REST);
+  if (!ordered) throw new Error(`No order of matches found for ${players.length} players`);
   return ordered;
 }
 

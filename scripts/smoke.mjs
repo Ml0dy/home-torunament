@@ -1,5 +1,5 @@
 // Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together,
-// and that one account never sees or changes another account's tournaments, participants and schedules.
+// and that one account never sees or changes another account's tournaments, participants, schedules and results.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
@@ -86,6 +86,50 @@ const extractSchedule = (body) => body.slice(body.indexOf("schedule-heading")).s
 // Deleted before the start.
 let unstartedPath = "";
 const alreadyStarted = { status: 409, includes: "tournament-started" };
+
+// Results API: ids come from the schedule on the owner's page.
+let matchIds = [];
+let missingMatchBody = "";
+const saveResult = (session, firstScore, secondScore, { tournament = startedPath, id = matchIds[0] } = {}) =>
+  session(`/api${tournament}/matches/${id}/result`, { method: "POST", json: { firstScore, secondScore } });
+const matchNotFound = { status: 404, body: () => missingMatchBody };
+/** The answer lists all matches; this shows only the results, in playing order, e.g. "11:7 - -". */
+const showResults = async (answer) => {
+  const response = await answer;
+  const { matches } = response.body.startsWith("{") ? JSON.parse(response.body) : {};
+  const results = matches?.map((match) =>
+    match.firstScore === null ? "-" : `${match.firstScore}:${match.secondScore}`,
+  );
+  return { ...response, body: results?.join(" ") ?? response.body };
+};
+const FIRST_RESULT = `11:7${" -".repeat(9)}`;
+
+// The page after the first result. `firstMatch` comes from the answer of the API.
+const playerNames = ["Ala", "Olek", "Żaneta", "Łukasz", "Ewa"];
+let firstMatch;
+const nameOf = (id) => playerNames[playerIds.indexOf(id)];
+const toText = (html) =>
+  html
+    .replace(/<!--.*?-->/gs, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+/** The first row of the standings, the first match and the place of the match marked as next. */
+const showProgress = async (answer) => {
+  const { status, location, body } = await answer;
+  const standings = body.slice(body.indexOf("standings-heading"), body.indexOf("schedule-heading"));
+  const leader = standings.match(/<tbody.*?<tr[^>]*>(.*?)<\/tr>/s)?.[1] ?? "";
+  const matches = [...extractSchedule(body).matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, match]) => toText(match));
+  const next = matches.findIndex((match) => match.includes("Najbliższy mecz")) + 1;
+  return { status, location, body: `${toText(leader)} | ${matches[0]} | ${next}` };
+};
+const progressAfterFirstResult = {
+  status: 200,
+  body: () => {
+    const { firstId, secondId } = firstMatch ?? {};
+    return `1 ${nameOf(firstId)} 1 1 1 0 11 : 7 +4 | ${nameOf(firstId)} 11 : 7 ${nameOf(secondId)} | 2`;
+  },
+};
 
 const notFound = { status: 404, body: () => foreignApiBody };
 
@@ -404,6 +448,92 @@ const steps = [
     { status: 404, body: () => foreignBody },
   ],
   ["second account cannot start it again either", () => start(otherAccount, playerIds), notFound],
+  [
+    "schedule names all 10 matches",
+    async () => {
+      const { body } = await request(startedPath);
+      matchIds = [...body.matchAll(/id="match-([^"]+)"/g)].map(([, id]) => id);
+      return { status: 200, location: "", body: String(matchIds.length) };
+    },
+    { status: 200, body: () => "10" },
+  ],
+  [
+    "result of a missing match is refused",
+    async () => {
+      const response = await saveResult(request, 11, 7, { id: MISSING_ID });
+      missingMatchBody = response.body;
+      return response;
+    },
+    { status: 404, includes: '"error":"not-found"' },
+  ],
+  ["second account cannot save a result", () => saveResult(otherAccount, 11, 7), matchNotFound],
+  ["anonymous user cannot save a result", () => saveResult(anonymous, 11, 7), { status: 401 }],
+  [
+    "result cannot be saved through another tournament",
+    () => saveResult(request, 11, 7, { tournament: tournamentPath }),
+    matchNotFound,
+  ],
+  [
+    "result under a malformed match address looks the same",
+    () => saveResult(request, 11, 7, { id: "not-an-id" }),
+    matchNotFound,
+  ],
+  [
+    "result under a malformed tournament address looks the same",
+    () => saveResult(request, 11, 7, { tournament: "/tournaments/not-an-id" }),
+    matchNotFound,
+  ],
+  [
+    "a draw is rejected with a message",
+    () => saveResult(request, 11, 11),
+    { status: 400, includes: "Wynik nie może być równy" },
+  ],
+  ["a score of 1000 is rejected", () => saveResult(request, 1000, 7), { status: 400, includes: "score-invalid" }],
+  ["a negative score is rejected", () => saveResult(request, 11, -1), { status: 400, includes: "score-invalid" }],
+  ["a fraction is rejected", () => saveResult(request, 1.5, 0), { status: 400, includes: "score-invalid" }],
+  ["a score sent as text is rejected", () => saveResult(request, "11", 7), { status: 400, includes: "score-invalid" }],
+  ["a missing score is rejected", () => saveResult(request, 11), { status: 400, includes: "score-invalid" }],
+  [
+    "owner saves a result and gets all matches, so nothing was saved before",
+    async () => {
+      const response = await saveResult(request, 11, 7);
+      if (response.status === 200) firstMatch = JSON.parse(response.body).matches[0];
+      return showResults(response);
+    },
+    { status: 200, body: () => FIRST_RESULT },
+  ],
+  [
+    "owner's page shows the result, the winner first in the standings and the next match",
+    () => showProgress(request(startedPath)),
+    progressAfterFirstResult,
+  ],
+  ["another device shows the same", () => showProgress(otherDevice(startedPath)), progressAfterFirstResult],
+  [
+    "second account still gets the same 404, without the result",
+    () => otherAccount(startedPath),
+    { status: 404, body: () => foreignBody },
+  ],
+  [
+    "saving the same result again succeeds, e.g. after a lost answer",
+    () => showResults(saveResult(request, 11, 7)),
+    { status: 200, body: () => FIRST_RESULT },
+  ],
+  [
+    "another device cannot replace the result and learns which one is saved",
+    () => saveResult(otherDevice, 11, 9),
+    { status: 409, includes: "Ten mecz ma już wynik 11 : 7. Nie zapisano 11 : 9." },
+  ],
+  [
+    "the refusal comes with the current results",
+    () => showResults(saveResult(otherDevice, 7, 11)),
+    { status: 409, body: () => FIRST_RESULT },
+  ],
+  ["second account learns nothing about a played match", () => saveResult(otherAccount, 11, 7), matchNotFound],
+  [
+    "matches can be played out of order",
+    () => showResults(saveResult(request, 0, 1, { id: matchIds[9] })),
+    { status: 200, body: () => `11:7${" -".repeat(8)} 0:1` },
+  ],
   // Everything about deleting; the first tournament stays, because the last step looks for it.
   ["second account cannot delete the tournament", () => deleteTournament(otherAccount, tournamentPath), notFound],
   [

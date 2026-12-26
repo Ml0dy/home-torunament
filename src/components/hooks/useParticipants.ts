@@ -1,57 +1,13 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { PARTICIPANTS_MAX } from "@/lib/participant-rules";
+import { reloadPage, sendRequest } from "@/lib/send-request";
 import type { Participant } from "@/types";
 
 export type SaveResult = { ok: true; count: number } | { ok: false; message: string };
 
-type Answer<T> = { ok: true; data: T } | { ok: false; message: string; code?: string };
-
-const CONNECTION_ERROR = "Brak połączenia. Sprawdź internet i spróbuj ponownie.";
 /** The start was refused, because the roster shown here is outdated: the button needs enough participants. */
 const OUTDATED_ROSTER = ["roster-changed", "too-few"];
 const ROSTER_CHANGED = "Skład zmienił się w międzyczasie. Sprawdź go i rozpocznij turniej ponownie.";
-const UNKNOWN_ERROR = "Nie udało się zapisać zmiany. Spróbuj ponownie.";
-
-/** Never settles, so nothing else happens on the page until the browser leaves it. */
-function leavePage(leave: () => void) {
-  leave();
-  return new Promise<never>(() => undefined);
-}
-
-function reloadPage() {
-  return leavePage(() => {
-    window.location.reload();
-  });
-}
-
-async function send<T>(url: string, method: string, payload?: object): Promise<Answer<T>> {
-  try {
-    const response = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: payload && JSON.stringify(payload),
-    });
-
-    // Signed out, or the roster changed on another device: only a new page can show the truth.
-    if (response.status === 404) return await reloadPage();
-    if (response.status === 401) {
-      return await leavePage(() => {
-        window.location.assign("/auth/signin");
-      });
-    }
-
-    if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as { error?: string; message?: string } | null;
-      // Started on another device: the new page shows the schedule.
-      if (body?.error === "tournament-started") return await reloadPage();
-      return { ok: false, message: body?.message ?? UNKNOWN_ERROR, code: body?.error };
-    }
-    // Reading the body can fail too, when the connection drops halfway.
-    return { ok: true, data: (response.status === 204 ? undefined : await response.json()) as T };
-  } catch {
-    return { ok: false, message: CONNECTION_ERROR };
-  }
-}
 
 function sameName(a: string, b: string) {
   const normalize = (name: string) => name.trim().normalize("NFC").toLowerCase();
@@ -104,19 +60,19 @@ export function useParticipants(tournamentId: string, initial: Participant[]) {
   }
 
   async function add(name: string): Promise<SaveResult> {
-    const answer = await send<Participant>(url, "POST", { name });
+    const answer = await sendRequest<Participant>(url, "POST", { name });
     if (!answer.ok) return refuse(answer, name);
     return update([...latest.current, answer.data]);
   }
 
   async function rename(id: string, name: string): Promise<SaveResult> {
-    const answer = await send<Participant>(`${url}/${id}`, "PATCH", { name });
+    const answer = await sendRequest<Participant>(`${url}/${id}`, "PATCH", { name });
     if (!answer.ok) return refuse(answer, name, id);
     return update(latest.current.map((participant) => (participant.id === id ? answer.data : participant)));
   }
 
   async function remove(id: string): Promise<SaveResult> {
-    const answer = await send<undefined>(`${url}/${id}`, "DELETE");
+    const answer = await sendRequest<undefined>(`${url}/${id}`, "DELETE");
     if (!answer.ok) return { ok: false, message: answer.message };
     return update(latest.current.filter((participant) => participant.id !== id));
   }
@@ -127,7 +83,7 @@ export function useParticipants(tournamentId: string, initial: Participant[]) {
    */
   async function start(): Promise<SaveResult> {
     const participantIds = latest.current.map((participant) => participant.id);
-    const answer = await send<undefined>(`${tournamentUrl}/start`, "POST", { participantIds });
+    const answer = await sendRequest<undefined>(`${tournamentUrl}/start`, "POST", { participantIds });
     if (!answer.ok) {
       if (!answer.code || !OUTDATED_ROSTER.includes(answer.code)) return { ok: false, message: answer.message };
       sessionStorage.setItem(noticeKey, "1");

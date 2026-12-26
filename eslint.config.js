@@ -111,6 +111,8 @@ const scriptsConfig = defineConfig({
       URLSearchParams: true,
       crypto: true,
       setTimeout: true,
+      clearTimeout: true,
+      Response: true,
     },
   },
   rules: { "no-console": "off" },
