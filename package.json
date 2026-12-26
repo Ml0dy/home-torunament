@@ -11,7 +11,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "smoke": "node scripts/smoke.mjs",
-    "test:schedule": "node --test scripts/schedule.test.mjs",
+    "test:unit": "node --test \"scripts/*.test.mjs\"",
     "test:rls": "node scripts/rls.mjs",
     "check:migrations": "node scripts/check-migrations.mjs"
   },

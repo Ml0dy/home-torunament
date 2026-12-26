@@ -81,7 +81,7 @@ Stan obecny: mało testów, ale w ważnych miejscach (terminarz, izolacja kont, 
 | Gate                                      | Where                | Required?                 | Catches                                      |
 | ----------------------------------------- | -------------------- | ------------------------- | -------------------------------------------- |
 | lint + typecheck                          | local + CI           | required                  | błędy składni i typów, kolory spoza systemu  |
-| test logiki (`test:schedule`)             | local + CI           | required                  | błędny terminarz                             |
+| test logiki (`test:unit`)                 | local + CI           | required                  | błędny terminarz                             |
 | test logiki tabeli                        | local + CI           | required after §3 Phase 1 | błędna kolejność w tabeli                    |
 | test bazy (`test:rls`)                    | local + CI           | required                  | dostęp obcego konta, złamane reguły bazy     |
 | smoke na zbudowanej aplikacji             | local + CI           | required                  | zepsute ścieżki przez serwer                 |
@@ -96,7 +96,7 @@ Stan obecny: mało testów, ale w ważnych miejscach (terminarz, izolacja kont, 
 
 - **Location**: `scripts/<temat>.test.mjs`; logika w `src/lib/services/`.
 - **Reference test**: `scripts/schedule.test.mjs`.
-- **Run locally**: `npm run test:schedule`.
+- **Run locally**: `npm run test:unit`.
 - Wzorzec dla kolejności w tabeli: TBD — see §3 Phase 1.
 
 ### 6.2 Test reguł i izolacji w bazie
