@@ -6,9 +6,11 @@ import { drawSchedule } from "@/lib/services/schedule";
 import type { Match } from "@/types";
 
 // As in tournaments.ts, queries never filter by owner: row level security isolates accounts.
-// Matches are written only by the database function start_tournament, which checks the owner, the roster and the schedule.
+// Matches are created only by the database function start_tournament, which checks the owner, the roster and the schedule.
+// Their results are saved in results.ts.
 
-const MATCH_COLUMNS = "id, round, position, firstId:first_participant_id, secondId:second_participant_id";
+const MATCH_COLUMNS =
+  "id, round, position, firstId:first_participant_id, secondId:second_participant_id, firstScore:first_score, secondScore:second_score";
 
 const idSchema = z.guid();
 const bodySchema = z.object({

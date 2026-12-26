@@ -32,7 +32,15 @@ const tournaments = [
 ];
 const drawMatches = (players: Participant[]) =>
   drawSchedule(players.map(({ id }) => id)).flatMap((round, i) =>
-    round.map(([firstId, secondId], j) => ({ id: `${i}-${j}`, round: i + 1, position: j + 1, firstId, secondId })),
+    round.map(([firstId, secondId], j) => ({
+      id: `${i}-${j}`,
+      round: i + 1,
+      position: j + 1,
+      firstId,
+      secondId,
+      firstScore: null,
+      secondScore: null,
+    })),
   );
 const four = [...participants, { id: "3", name: "W".repeat(30) }];
 ---

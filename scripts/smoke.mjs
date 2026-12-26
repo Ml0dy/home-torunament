@@ -81,6 +81,23 @@ let schedule = "";
 const extractSchedule = (body) => body.slice(body.indexOf("schedule-heading"), body.indexOf("</main>"));
 const alreadyStarted = { status: 409, includes: "tournament-started" };
 
+// Results API: ids come from the schedule on the owner's page.
+let matchIds = [];
+let missingMatchBody = "";
+const saveResult = (session, firstScore, secondScore, { tournament = startedPath, id = matchIds[0] } = {}) =>
+  session(`/api${tournament}/matches/${id}/result`, { method: "POST", json: { firstScore, secondScore } });
+const matchNotFound = { status: 404, body: () => missingMatchBody };
+/** The answer lists all matches; this shows only the results, in playing order, e.g. "11:7 - -". */
+const showResults = async (answer) => {
+  const response = await answer;
+  const { matches } = response.body.startsWith("{") ? JSON.parse(response.body) : {};
+  const results = matches?.map((match) =>
+    match.firstScore === null ? "-" : `${match.firstScore}:${match.secondScore}`,
+  );
+  return { ...response, body: results?.join(" ") ?? response.body };
+};
+const FIRST_RESULT = `11:7${" -".repeat(9)}`;
+
 const notFound = { status: 404, body: () => foreignApiBody };
 
 const steps = [
@@ -398,6 +415,77 @@ const steps = [
     { status: 404, body: () => foreignBody },
   ],
   ["second account cannot start it again either", () => start(otherAccount, playerIds), notFound],
+  [
+    "schedule names all 10 matches",
+    async () => {
+      const { body } = await request(startedPath);
+      matchIds = [...body.matchAll(/id="match-([^"]+)"/g)].map(([, id]) => id);
+      return { status: 200, location: "", body: String(matchIds.length) };
+    },
+    { status: 200, body: () => "10" },
+  ],
+  [
+    "result of a missing match is refused",
+    async () => {
+      const response = await saveResult(request, 11, 7, { id: MISSING_ID });
+      missingMatchBody = response.body;
+      return response;
+    },
+    { status: 404, includes: '"error":"not-found"' },
+  ],
+  ["second account cannot save a result", () => saveResult(otherAccount, 11, 7), matchNotFound],
+  ["anonymous user cannot save a result", () => saveResult(anonymous, 11, 7), { status: 401 }],
+  [
+    "result cannot be saved through another tournament",
+    () => saveResult(request, 11, 7, { tournament: tournamentPath }),
+    matchNotFound,
+  ],
+  [
+    "result under a malformed match address looks the same",
+    () => saveResult(request, 11, 7, { id: "not-an-id" }),
+    matchNotFound,
+  ],
+  [
+    "result under a malformed tournament address looks the same",
+    () => saveResult(request, 11, 7, { tournament: "/tournaments/not-an-id" }),
+    matchNotFound,
+  ],
+  [
+    "a draw is rejected with a message",
+    () => saveResult(request, 11, 11),
+    { status: 400, includes: "Wynik nie może być równy" },
+  ],
+  ["a score of 1000 is rejected", () => saveResult(request, 1000, 7), { status: 400, includes: "score-invalid" }],
+  ["a negative score is rejected", () => saveResult(request, 11, -1), { status: 400, includes: "score-invalid" }],
+  ["a fraction is rejected", () => saveResult(request, 1.5, 0), { status: 400, includes: "score-invalid" }],
+  ["a score sent as text is rejected", () => saveResult(request, "11", 7), { status: 400, includes: "score-invalid" }],
+  ["a missing score is rejected", () => saveResult(request, 11), { status: 400, includes: "score-invalid" }],
+  [
+    "owner saves a result and gets all matches, so nothing was saved before",
+    () => showResults(saveResult(request, 11, 7)),
+    { status: 200, body: () => FIRST_RESULT },
+  ],
+  [
+    "saving the same result again succeeds, e.g. after a lost answer",
+    () => showResults(saveResult(request, 11, 7)),
+    { status: 200, body: () => FIRST_RESULT },
+  ],
+  [
+    "another device cannot replace the result and learns which one is saved",
+    () => saveResult(otherDevice, 11, 9),
+    { status: 409, includes: "Ten mecz ma już wynik 11 : 7. Nie zapisano 11 : 9." },
+  ],
+  [
+    "the refusal comes with the current results",
+    () => showResults(saveResult(otherDevice, 7, 11)),
+    { status: 409, body: () => FIRST_RESULT },
+  ],
+  ["second account learns nothing about a played match", () => saveResult(otherAccount, 11, 7), matchNotFound],
+  [
+    "matches can be played out of order",
+    () => showResults(saveResult(request, 0, 1, { id: matchIds[9] })),
+    { status: 200, body: () => `11:7${" -".repeat(8)} 0:1` },
+  ],
   ["signout clears session", () => post(request, "/api/auth/signout"), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
   [

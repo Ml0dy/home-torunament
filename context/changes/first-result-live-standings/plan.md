@@ -358,19 +358,19 @@ Migracja dodaje puste kolumny, więc trwające turnieje działają dalej, a ich 
 
 #### Automated
 
-- [ ] 2.1 `origin/master` z migracją S-06 jest dołączony, a nowa migracja ma późniejszy znacznik: `npm run check:migrations -- origin/master`
-- [x] 2.2 Migracja nakłada się na lokalną bazę: `npx supabase migration up`
-- [x] 2.3 Test bazy przechodzi razem z testami S-06: `npm run test:rls`
-- [x] 2.4 Test bazy wykrywa celowo osłabioną politykę, zbyt szerokie prawo i brak każdego ograniczenia, po czym reguły są przywrócone
-- [x] 2.5 Dotychczasowe `npm run test:unit` i `npm run smoke` przechodzą
+- [x] 2.1 `origin/master` z migracją S-06 jest dołączony, a nowa migracja ma późniejszy znacznik: `npm run check:migrations -- origin/master` — 1456663
+- [x] 2.2 Migracja nakłada się na lokalną bazę: `npx supabase migration up` — 1456663
+- [x] 2.3 Test bazy przechodzi razem z testami S-06: `npm run test:rls` — 1456663
+- [x] 2.4 Test bazy wykrywa celowo osłabioną politykę, zbyt szerokie prawo i brak każdego ograniczenia, po czym reguły są przywrócone — 1456663
+- [x] 2.5 Dotychczasowe `npm run test:unit` i `npm run smoke` przechodzą — 1456663
 
 ### Phase 3: API zapisu wyniku
 
 #### Automated
 
-- [ ] 3.1 Testy reguł wyniku przechodzą: `npm run test:unit`
-- [ ] 3.2 Smoke test z nowymi krokami przechodzi na uruchomionej aplikacji: `npm run smoke`
-- [ ] 3.3 Test bazy, lint, typy i build przechodzą
+- [x] 3.1 Testy reguł wyniku przechodzą: `npm run test:unit`
+- [x] 3.2 Smoke test z nowymi krokami przechodzi na uruchomionej aplikacji: `npm run smoke`
+- [x] 3.3 Test bazy, lint, typy i build przechodzą
 
 ### Phase 4: Ekran turnieju
 
