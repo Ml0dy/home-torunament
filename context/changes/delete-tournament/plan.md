@@ -44,7 +44,7 @@ Faza 1 trafia na `master` osobnym PR-em, bo czeka na nią migracja S-04. Fazy 2�
 ## Critical Implementation Details
 
 - **Kolejność blokad:** (1) wiersz turnieju `for no key update` razem ze sprawdzeniem właściciela, (2) uczestnicy `order by id for update`, (3) `pg_advisory_xact_lock` z tym samym kluczem co w `start_tournament`, (4) odczyt `started_at` i nazwy w osobnym poleceniu, (5) `delete`. Odczyt przed blokadami widziałby stan sprzed równoczesnego startu.
-- **Zasada dla S-04 i S-05:** funkcja zapisująca wynik najpierw blokuje wiersz turnieju, a nowa tabela z wynikami ma kaskadę od turnieju lub meczu. Inaczej wróci zakleszczenie albo usuwanie się nie uda.
+- **Zasada dla S-04 i S-05:** zapis, który zmienia jeden wiersz `matches` i nie bierze innych blokad, nie zakleszcza się z usuwaniem (sprawdzone na lokalnej bazie w obu kolejnościach). Wiersz turnieju trzeba zablokować najpierw dopiero wtedy, gdy zapis zmienia kilka wierszy, używa blokady turnieju albo wyzwalacza, który blokuje inne tabele. Nowa tabela z wynikami musi mieć kaskadę od turnieju lub meczu.
 - **Dwa PR-y z jednej historii:** PR fazy 1 wychodzi z osobnego brancha `feat/delete-tournament-db` utworzonego na commicie tej fazy, żeby dalsze commity nie trafiły do niego. Po jego merge'u `feat/delete-tournament` dołącza `origin/master`.
 - **Lokalna baza jest wspólna dla obu torów:** migrację nakłada `npx supabase migration up`, bez `db reset` i `stop`. Poprawki funkcji przed merge'em wymagają podmiany jej ręcznie w lokalnej bazie, bo plik jest już zapisany jako nałożony.
 
@@ -377,47 +377,47 @@ Od merge'u fazy 1 `npm run test:rls` wymaga trzeciej zmiennej także w torze A.
 
 #### Manual
 
-- [ ] 1.6 Użytkownik zatwierdza PR fazy 1 i jego merge do `master`
-- [ ] 1.7 Job `deploy` nałożył migrację, a produkcja odpowiada
-- [ ] 1.8 Tor A wie, że migracja jest na `master`, i zna zasadę blokad dla S-04
+- [x] 1.6 Użytkownik zatwierdza PR fazy 1 i jego merge do `master` — 5b5857e
+- [x] 1.7 Job `deploy` nałożył migrację, a produkcja odpowiada — 5b5857e
+- [x] 1.8 Tor A wie, że migracja jest na `master`, i zna zasadę blokad dla S-04 — 5b5857e
 
 ### Phase 2: API usuwania
 
 #### Automated
 
-- [ ] 2.1 Smoke test przechodzi na zbudowanej aplikacji: `npm run build`, `npm run preview`, `npm run smoke`
-- [ ] 2.2 Test bazy nadal przechodzi: `npm run test:rls`
-- [ ] 2.3 Lint i typy przechodzą: `npm run lint`, `npx astro check`
+- [x] 2.1 Smoke test przechodzi na zbudowanej aplikacji: `npm run build`, `npm run preview`, `npm run smoke` — 4b8bdaf
+- [x] 2.2 Test bazy nadal przechodzi: `npm run test:rls` — 4b8bdaf
+- [x] 2.3 Lint i typy przechodzą: `npm run lint`, `npx astro check` — 4b8bdaf
 
 ### Phase 3: Komponent na stronie turnieju
 
 #### Automated
 
-- [ ] 3.1 Lint, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build`
-- [ ] 3.2 Smoke test z krokami komunikatu na liście przechodzi: `npm run smoke`
-- [ ] 3.3 Zmiana w `src/pages/tournaments/[id].astro` obejmuje tylko import i jeden element
+- [x] 3.1 Lint, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build` — 29b8e78
+- [x] 3.2 Smoke test z krokami komunikatu na liście przechodzi: `npm run smoke` — 29b8e78
+- [x] 3.3 Zmiana w `src/pages/tournaments/[id].astro` obejmuje tylko import i jeden element — 29b8e78
 
 #### Manual
 
-- [ ] 3.4 Na szerokości 375 px usunięcie przed startem i po starcie działa bez poziomego przewijania, także z nazwą na 80 znaków
-- [ ] 3.5 „Wstecz” po usunięciu nie pokazuje usuniętego turnieju ani na jego stronie, ani na liście
-- [ ] 3.6 Dwa okna: start w jednym i usunięcie w drugim prowadzi do prośby o nazwę
-- [ ] 3.7 Przy wyłączonej sieci pojawia się komunikat, a wpisana nazwa zostaje
-- [ ] 3.8 Klawiatura: fokus na pytaniu, Escape anuluje, fokus wraca na przycisk
+- [x] 3.4 Na szerokości 375 px usunięcie przed startem i po starcie działa bez poziomego przewijania, także z nazwą na 80 znaków — 29b8e78
+- [x] 3.5 „Wstecz” po usunięciu nie pokazuje usuniętego turnieju ani na jego stronie, ani na liście — 29b8e78
+- [x] 3.6 Dwa okna: start w jednym i usunięcie w drugim prowadzi do prośby o nazwę — 29b8e78
+- [x] 3.7 Przy wyłączonej sieci pojawia się komunikat, a wpisana nazwa zostaje — 29b8e78
+- [x] 3.8 Klawiatura: fokus na pytaniu, Escape anuluje, fokus wraca na przycisk — 29b8e78
 
 ### Phase 4: Porównanie schematów
 
 #### Automated
 
-- [ ] 4.1 Testy porównania przechodzą: `npm run test:unit`
-- [ ] 4.2 Dwa zrzuty lokalnej bazy są zgodne, a zrzut z ręcznie zmienionym prawem w pliku daje kod 1
-- [ ] 4.3 Lint przechodzi: `npm run lint`
+- [x] 4.1 Testy porównania przechodzą: `npm run test:unit` — 7d0e9ac
+- [x] 4.2 Dwa zrzuty lokalnej bazy są zgodne, a zrzut z ręcznie zmienionym prawem w pliku daje kod 1 — 7d0e9ac
+- [x] 4.3 Lint przechodzi: `npm run lint` — 7d0e9ac
 
 ### Phase 5: Bramka przy wdrożeniu i dokumentacja
 
 #### Automated
 
-- [ ] 5.1 Wszystkie kontrole przechodzą lokalnie: `npm run lint`, `npx astro check`, `npm run test:unit`, `npm run test:rls`, `npm run build`, `npm run smoke`
+- [x] 5.1 Wszystkie kontrole przechodzą lokalnie: `npm run lint`, `npx astro check`, `npm run test:unit`, `npm run test:rls`, `npm run build`, `npm run smoke` — 4cb95ac
 - [ ] 5.2 Joby `ci` i `smoke` są zielone na PR-ze, a artefakt ze schematem istnieje
 
 #### Manual

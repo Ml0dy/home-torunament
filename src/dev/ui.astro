@@ -2,6 +2,7 @@
 import Banner from "@/components/Banner.astro";
 import AuthForm from "@/components/auth/AuthForm";
 import CreateTournamentForm from "@/components/tournaments/CreateTournamentForm.astro";
+import DeleteTournament from "@/components/tournaments/DeleteTournament";
 import MatchResultForm, { EMPTY_DRAFT } from "@/components/tournaments/MatchResultForm";
 import ParticipantsEditor from "@/components/tournaments/ParticipantsEditor";
 import TournamentList from "@/components/tournaments/TournamentList.astro";
@@ -32,6 +33,13 @@ const tournaments = [
   { id: "2", name: "Mikołajki u Żanety", createdAt: "2026-12-06T17:00:00Z", startedAt: null },
   { id: "3", name: "W".repeat(80), createdAt: "2026-11-30T19:15:00Z", startedAt: "2026-11-30T19:20:00Z" },
 ];
+const deletions = [
+  { label: "Przycisk", name: "Mikołajki u Żanety", started: false },
+  { label: "Przed startem", name: "Mikołajki u Żanety", started: false, preview: "question" },
+  { label: "Po starcie, długa nazwa", name: "W".repeat(80), started: true, preview: "question" },
+  { label: "Zła nazwa", name: "Piątkowy ping-pong", started: true, preview: "mismatch" },
+  { label: "Trwa usuwanie", name: "Mikołajki u Żanety", started: false, preview: "pending" },
+] as const;
 const drawMatches = (players: Participant[]) =>
   drawSchedule(players.map(({ id }) => id)).flatMap((round, i) =>
     round.map(([firstId, secondId], j) => ({
@@ -216,6 +224,16 @@ const ignore = () => undefined;
         <>
           <h3 class="text-muted-foreground font-semibold">{name}</h3>
           <TournamentProgress tournamentId="preview" participants={state.participants} initialMatches={state.matches} />
+        </>
+      ))}
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Usuwanie turnieju</h2>
+      {deletions.map(({ label, ...state }) => (
+        <>
+          <h3 class="text-muted-foreground font-semibold">{label}</h3>
+          <DeleteTournament tournamentId="preview" {...state} />
         </>
       ))}
     </section>
