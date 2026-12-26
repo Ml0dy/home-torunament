@@ -409,15 +409,15 @@ Od merge'u fazy 1 `npm run test:rls` wymaga trzeciej zmiennej także w torze A.
 
 #### Automated
 
-- [x] 4.1 Testy porównania przechodzą: `npm run test:unit`
-- [x] 4.2 Dwa zrzuty lokalnej bazy są zgodne, a zrzut z ręcznie zmienionym prawem w pliku daje kod 1
-- [x] 4.3 Lint przechodzi: `npm run lint`
+- [x] 4.1 Testy porównania przechodzą: `npm run test:unit` — 7d0e9ac
+- [x] 4.2 Dwa zrzuty lokalnej bazy są zgodne, a zrzut z ręcznie zmienionym prawem w pliku daje kod 1 — 7d0e9ac
+- [x] 4.3 Lint przechodzi: `npm run lint` — 7d0e9ac
 
 ### Phase 5: Bramka przy wdrożeniu i dokumentacja
 
 #### Automated
 
-- [ ] 5.1 Wszystkie kontrole przechodzą lokalnie: `npm run lint`, `npx astro check`, `npm run test:unit`, `npm run test:rls`, `npm run build`, `npm run smoke`
+- [x] 5.1 Wszystkie kontrole przechodzą lokalnie: `npm run lint`, `npx astro check`, `npm run test:unit`, `npm run test:rls`, `npm run build`, `npm run smoke`
 - [ ] 5.2 Joby `ci` i `smoke` są zielone na PR-ze, a artefakt ze schematem istnieje
 
 #### Manual
