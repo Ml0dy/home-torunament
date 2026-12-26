@@ -1,5 +1,6 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { z } from "astro/zod";
+import type { ParticipantError } from "@/lib/services/participants";
 import type { Tournament } from "@/types";
 
 // None of these queries filter by owner on purpose: row level security in Postgres is what isolates accounts.
@@ -10,6 +11,7 @@ const TOURNAMENT_COLUMNS = "id, name, createdAt:created_at, startedAt:started_at
 
 const nameSchema = z.string().trim().min(1).max(TOURNAMENT_NAME_MAX_LENGTH);
 const idSchema = z.guid();
+const deletionSchema = z.object({ name: z.string().optional() });
 
 export type TournamentFormError = "name-empty" | "name-too-long" | "save-failed";
 
@@ -73,4 +75,38 @@ export async function findTournament(supabase: SupabaseClient, id: string | unde
     .overrideTypes<Tournament, { merge: false }>();
   if (error) fail("find", error);
   return data;
+}
+
+/** Reads the name typed to confirm a deletion; before the start there is none. */
+export async function readConfirmedName(request: Request): Promise<{ name?: string } | { error: ParticipantError }> {
+  const body: unknown = await request.json().catch(() => null);
+  const result = deletionSchema.safeParse(body);
+  return result.success ? result.data : { error: "invalid-request" };
+}
+
+const DELETION_ERRORS: Partial<Record<string, ParticipantError>> = {
+  tournament_not_found: "not-found",
+  tournament_name_mismatch: "name-mismatch",
+};
+
+/**
+ * Deletes the tournament with its participants and matches. The database compares the name, and only after the start.
+ * Returns null on success.
+ */
+export async function deleteTournament(
+  supabase: SupabaseClient,
+  id: string | undefined,
+  name: string | undefined,
+): Promise<ParticipantError | null> {
+  const parsedId = idSchema.safeParse(id);
+  if (!parsedId.success) return "not-found";
+
+  // The database cannot even read some characters; no tournament has such a name, so it counts as none.
+  const isReadable = name?.isWellFormed() && !name.includes("\0");
+  const { error } = await supabase.rpc("delete_tournament", {
+    p_tournament_id: parsedId.data,
+    p_name: isReadable ? name : null,
+  });
+  if (!error) return null;
+  return DELETION_ERRORS[error.message] ?? fail("delete", error);
 }

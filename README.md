@@ -200,7 +200,7 @@ The first deploy and its history are recorded in `context/deployment/deploy-plan
 
 ## Smoke test
 
-`scripts/smoke.mjs` is a dependency-free Node script that walks the auth and tournament flow over HTTP: sign-up that opens the dashboard right away, sign-in, creating a tournament, the list, and a second account that must not see it. Run it against the dev server or the production preview after dependency upgrades:
+`scripts/smoke.mjs` is a dependency-free Node script that walks the auth and tournament flow over HTTP: sign-up that opens the dashboard right away, sign-in, creating, starting and deleting a tournament, the list, and a second account that must not see it. Run it against the dev server or the production preview after dependency upgrades:
 
 ```bash
 npm run dev            # or: npm run build && npm run preview
@@ -215,7 +215,7 @@ Hosted Supabase rejects `example.com` addresses, so set `SMOKE_EMAIL` when testi
 BASE_URL=https://home-tournament.jakubwosiak99.workers.dev SMOKE_EMAIL=smoke@home-tournament.jakubwosiak99.workers.dev npm run smoke
 ```
 
-Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smoke+smoke-<timestamp>-b@…`, and two tournaments. Delete the accounts in Supabase under Authentication → Users; the tournaments go with their owner.
+Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smoke+smoke-<timestamp>-b@…`, and one tournament. Delete the accounts in Supabase under Authentication → Users; the tournament goes with its owner.
 
 > **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
 

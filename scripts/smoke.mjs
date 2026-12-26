@@ -73,12 +73,17 @@ const remove = (session, { tournament = tournamentPath, id = participantId } = {
   session(`/api${tournament}/participants/${id}`, { method: "DELETE" });
 const start = (session, participantIds, tournament = startedPath) =>
   session(`/api${tournament}/start`, { method: "POST", json: { participantIds } });
+const deleteTournament = (session, tournament, json = {}) => session(`/api${tournament}`, { method: "DELETE", json });
 
 // A separate tournament with 5 participants for the start.
+const startedName = `Żółty  Start\u00a0${runId}`; // Two spaces and a non-breaking one, as if pasted.
+const startedNameRetyped = `żółty start ${runId}`;
 let startedPath = "";
 const playerIds = [];
 let schedule = "";
 const extractSchedule = (body) => body.slice(body.indexOf("schedule-heading"), body.indexOf("</main>"));
+// Deleted before the start.
+let unstartedPath = "";
 const alreadyStarted = { status: 409, includes: "tournament-started" };
 
 const notFound = { status: 404, body: () => foreignApiBody };
@@ -304,7 +309,7 @@ const steps = [
   [
     "owner creates a tournament with 2 participants",
     async () => {
-      startedPath = (await post(request, "/api/tournaments", { name: `Start ${runId}` })).location;
+      startedPath = (await post(request, "/api/tournaments", { name: startedName })).location;
       let response;
       for (const name of ["Ala", "Olek"]) {
         response = await add(request, name, startedPath);
@@ -398,6 +403,71 @@ const steps = [
     { status: 404, body: () => foreignBody },
   ],
   ["second account cannot start it again either", () => start(otherAccount, playerIds), notFound],
+  // Everything about deleting; the first tournament stays, because the last step looks for it.
+  ["second account cannot delete the tournament", () => deleteTournament(otherAccount, tournamentPath), notFound],
+  [
+    "second account cannot delete the started tournament, even with its name",
+    () => deleteTournament(otherAccount, startedPath, { name: startedNameRetyped }),
+    notFound,
+  ],
+  [
+    "deleting a missing tournament looks the same",
+    () => deleteTournament(request, `/tournaments/${MISSING_ID}`),
+    notFound,
+  ],
+  [
+    "deleting a tournament at a malformed address looks the same",
+    () => deleteTournament(request, "/tournaments/not-an-id"),
+    notFound,
+  ],
+  ["anonymous user cannot delete the tournament", () => deleteTournament(anonymous, startedPath), { status: 401 }],
+  ...[
+    ["no name", {}],
+    ["a blank name", { name: "  " }],
+    ["another name", { name: "Inny turniej" }],
+    ["a name that the database cannot store", { name: "Start\u0000" }],
+    ["a name with broken Unicode", { name: "Start\ud800" }],
+  ].map(([label, json]) => [
+    `started tournament is not deleted with ${label}`,
+    () => deleteTournament(request, startedPath, json),
+    { status: 409, includes: "name-mismatch" },
+  ]),
+  [
+    "deletion with a name that is not text is rejected",
+    () => deleteTournament(request, startedPath, { name: 1 }),
+    { status: 400, includes: "invalid-request" },
+  ],
+  [
+    "deletion without a JSON object is rejected",
+    () => request(`/api${startedPath}`, { method: "DELETE" }),
+    { status: 400, includes: "invalid-request" },
+  ],
+  [
+    "refused deletions leave the tournament with its schedule",
+    () => request(startedPath),
+    { status: 200, includes: "Mecze: 10" },
+  ],
+  [
+    "owner deletes the started tournament with its name as the page shows it",
+    () => deleteTournament(request, startedPath, { name: startedNameRetyped }),
+    { status: 204 },
+  ],
+  [
+    "deleted started tournament looks like a missing one",
+    () => request(startedPath),
+    { status: 404, includes: NOT_FOUND },
+  ],
+  ["deleting the tournament again looks the same", () => deleteTournament(request, startedPath), notFound],
+  [
+    "owner deletes a tournament before the start without its name",
+    async () => {
+      unstartedPath = (await post(request, "/api/tournaments", { name: `Usuwany ${runId}` })).location;
+      await add(request, "Ala", unstartedPath);
+      return deleteTournament(request, unstartedPath);
+    },
+    { status: 204 },
+  ],
+  ["deleted tournament looks like a missing one", () => request(unstartedPath), { status: 404, includes: NOT_FOUND }],
   ["signout clears session", () => post(request, "/api/auth/signout"), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
   [
