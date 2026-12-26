@@ -376,14 +376,14 @@ Migracja dodaje puste kolumny, więc trwające turnieje działają dalej, a ich 
 
 #### Automated
 
-- [x] 4.1 `npm run lint`, `npx astro check`, `npm run test:unit` i `npm run build` przechodzą
-- [x] 4.2 `npm run test:rls` i `npm run smoke` z nowymi krokami przechodzą
+- [x] 4.1 `npm run lint`, `npx astro check`, `npm run test:unit` i `npm run build` przechodzą — ed1c22e
+- [x] 4.2 `npm run test:rls` i `npm run smoke` z nowymi krokami przechodzą — ed1c22e
 
 #### Manual
 
-- [x] 4.3 Na telefonie: nowy turniej z 5 osobami i pierwszy wynik zajmują mniej niż 2 minuty, a tabela zmienia się od razu
-- [x] 4.4 Przy szerokości 320 px strona nie przewija się w poziomie, także dla 16 graczy i trzycyfrowych wyników
-- [x] 4.5 Remis, puste pole i brak internetu pokazują komunikat i zostawiają wpisane liczby
-- [x] 4.6 Zapis innego meczu nie kasuje liczb wpisanych w otwartym formularzu
-- [x] 4.7 Dwa urządzenia: drugi, inny wynik tego samego meczu jest odrzucony z komunikatem, a ekran pokazuje wynik z bazy
-- [x] 4.8 Po odświeżeniu i po „Wstecz” wynik, tabela i najbliższy mecz są aktualne
+- [x] 4.3 Na telefonie: nowy turniej z 5 osobami i pierwszy wynik zajmują mniej niż 2 minuty, a tabela zmienia się od razu — ed1c22e
+- [x] 4.4 Przy szerokości 320 px strona nie przewija się w poziomie, także dla 16 graczy i trzycyfrowych wyników — ed1c22e
+- [x] 4.5 Remis, puste pole i brak internetu pokazują komunikat i zostawiają wpisane liczby — ed1c22e
+- [x] 4.6 Zapis innego meczu nie kasuje liczb wpisanych w otwartym formularzu — ed1c22e
+- [x] 4.7 Dwa urządzenia: drugi, inny wynik tego samego meczu jest odrzucony z komunikatem, a ekran pokazuje wynik z bazy — ed1c22e
+- [x] 4.8 Po odświeżeniu i po „Wstecz” wynik, tabela i najbliższy mecz są aktualne — ed1c22e
