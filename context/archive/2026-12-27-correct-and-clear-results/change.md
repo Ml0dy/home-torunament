@@ -1,10 +1,10 @@
 ---
 change_id: correct-and-clear-results
 title: Correct and clear results
-status: impl_reviewed
+status: archived
 created: 2026-12-27
 updated: 2026-12-27
-archived_at: null
+archived_at: 2026-12-27T12:34:33Z
 ---
 
 ## Notes
