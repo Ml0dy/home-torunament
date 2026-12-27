@@ -48,12 +48,12 @@ Zakres użyty do oceny częstości zmian: `src/`, `scripts/`, `supabase/migratio
 
 Etapy 1, 3 i 4 powstają w ramach wycinków roadmapy, w ich własnych folderach zmian. Osobną zmianą jest tylko etap 2.
 
-| #   | Phase name                        | Goal (one line)                                                                                     | Risks covered | Test types               | Status      | Change folder                            |
-| --- | --------------------------------- | --------------------------------------------------------------------------------------------------- | ------------- | ------------------------ | ----------- | ---------------------------------------- |
-| 1   | Poprawna tabela (z S-04)          | Udowodnić, że kolejność w tabeli wynika z zasad PRD, a obce konto nie widzi ani nie zmienia wyników | #1, #6        | unit + integration       | complete    | first-result-live-standings              |
-| 2   | Aplikacja w przeglądarce          | Udowodnić, że cały wieczór da się poprowadzić na ekranie telefonu, także przy wolnej sieci          | #3, #4        | e2e                      | not started | testing-browser-flows (do założenia)     |
-| 3   | Korekty i dwa urządzenia (z S-05) | Udowodnić, że po dowolnych poprawkach tabela jest taka, jakby liczono ją od zera                    | #2, #4, #6    | unit + integration + e2e | not started | correct-and-clear-results (do założenia) |
-| 4   | Baza i usuwanie (z S-06)          | Udowodnić, że baza pasuje do kodu, a usuwanie kasuje dokładnie to, co trzeba                        | #5, #6, #7    | integration + gates      | complete    | delete-tournament                        |
+| #   | Phase name                        | Goal (one line)                                                                                     | Risks covered | Test types          | Status      | Change folder                        |
+| --- | --------------------------------- | --------------------------------------------------------------------------------------------------- | ------------- | ------------------- | ----------- | ------------------------------------ |
+| 1   | Poprawna tabela (z S-04)          | Udowodnić, że kolejność w tabeli wynika z zasad PRD, a obce konto nie widzi ani nie zmienia wyników | #1, #6        | unit + integration  | complete    | first-result-live-standings          |
+| 2   | Aplikacja w przeglądarce          | Udowodnić, że cały wieczór da się poprowadzić na ekranie telefonu, także przy wolnej sieci          | #3, #4        | e2e                 | not started | testing-browser-flows (do założenia) |
+| 3   | Korekty i dwa urządzenia (z S-05) | Udowodnić, że po dowolnych poprawkach tabela jest taka, jakby liczono ją od zera                    | #2, #4, #6    | unit + integration  | complete    | correct-and-clear-results            |
+| 4   | Baza i usuwanie (z S-06)          | Udowodnić, że baza pasuje do kodu, a usuwanie kasuje dokładnie to, co trzeba                        | #5, #6, #7    | integration + gates | complete    | delete-tournament                    |
 
 Słownictwo statusów: `not started` → `change opened` → `researched` → `planned` → `implementing` → `complete`.
 
@@ -116,15 +116,20 @@ Stan obecny: mało testów, ale w ważnych miejscach (terminarz, izolacja kont, 
 
 ### 6.4 Test w przeglądarce
 
-- TBD — see §3 Phase 2 (wpisany tekst nie ginie przy wolnej sieci; cały przepływ na szerokości telefonu).
+- TBD — see §3 Phase 2 (wpisany tekst nie ginie przy wolnej sieci; cały przepływ na szerokości telefonu; dwa ekrany tego samego turnieju: poprawka i czyszczenie ze starego ekranu są odrzucone z komunikatem, a ekran pokazuje wynik z bazy).
 
 ### 6.5 Test korekty i równoczesnego zapisu
 
-- TBD — see §3 Phase 3 (tabela po korektach równa się policzonej od zera).
+- **Tabela po zmianach**: `scripts/smoke.mjs` porównuje cały tekst tabeli: po wyczyszczeniu ma być taka jak przed pierwszym wynikiem, a po ciągu zmian taka jak po samym końcowym wyniku.
+- **Odmowa i ponowienie**: `scripts/results.test.mjs` używa klienta z jednym meczem w pamięci, który stosuje warunki `UPDATE` tak jak baza. Zmiana wykonana przez inne urządzenie w trakcie to `afterUpdate`.
+- **Otwarte formularze**: `scripts/result-drafts.test.mjs`, po jednym przykładzie na każdy wiersz reguły „zostaje, znika, znika z komunikatem”.
+- **Równoczesne poprawki**: sekcja „Results” w `scripts/rls.mjs`; wygrywa dokładnie jedna i to ona zostaje w bazie.
+- **Sprawdzenie testu**: usuń na chwilę warunek na oczekiwany wynik w `src/lib/services/results.ts`; testy odmów mają być czerwone.
 
 ### 6.6 Notatki z etapów
 
 - **Etap 1 (S-04):** tabela nie jest zapisywana w bazie, serwer i przeglądarka liczą ją tą samą funkcją z listy meczów. Dlatego kolejność sprawdza test logiki, a smoke tylko to, że strona pokazuje wynik i zwycięzcę na pierwszym miejscu.
+- **Etap 3 (S-05):** samo osłabienie polityki `UPDATE` w lokalnej bazie nie robi testów czerwonych, bo wiersze ukrywa jeszcze polityka `SELECT`. Czułość testów drugiego konta sprawdzaj, osłabiając obie naraz. Scenariusz z dwoma ekranami w przeglądarce przeszedł do etapu 2.
 - **Etap 4 (S-06):** samo prawo `DELETE` z kaskadą zakleszczało się z dodawaniem uczestnika, bo obie operacje brały te same blokady w odwrotnej kolejności. Dlatego usuwa tylko funkcja `delete_tournament`: najpierw wiersz turnieju, potem uczestnicy, potem blokada turnieju, jak w `start_tournament`. Nowa operacja, która zmienia kilka wierszy turnieju, musi zachować tę kolejność i mieć test równoczesnych operacji.
 - **Etap 4, zgodność bazy:** job `smoke` zapisuje schemat z migracji, a job `deploy` porównuje z nim produkcję (`scripts/check-schema.mjs`). Wyjątki dopisuj tylko razem z testem.
 

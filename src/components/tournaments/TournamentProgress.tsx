@@ -7,7 +7,7 @@ import Schedule from "@/components/tournaments/Schedule";
 import Standings from "@/components/tournaments/Standings";
 import { cardClass } from "@/components/ui/card-class";
 import { checkResult, parseScore, RESULT_RULE_MESSAGES } from "@/lib/result-rules";
-import { reconcileDrafts, type TypedResult, type UnsavedResult } from "@/lib/services/result-drafts";
+import { reconcileDrafts, type Score, type TypedResult, type UnsavedResult } from "@/lib/services/result-drafts";
 import { findNextMatch } from "@/lib/services/standings";
 import { cn } from "@/lib/utils";
 import type { Match, Participant } from "@/types";
@@ -19,9 +19,18 @@ interface Props {
   initialMatches: Match[];
 }
 
+/** A field left empty. */
+const orDash = (text = "") => (text === "" ? "–" : text);
+
 /** The next match, the standings and the schedule, all from the same confirmed matches. */
 export default function TournamentProgress({ tournamentId, participants, initialMatches }: Props) {
-  const { matches, savingId, save, isDoubleTap } = useResults(tournamentId, initialMatches);
+  const {
+    matches,
+    savingId,
+    change: changeResult,
+    markReplaced,
+    isDoubleTap,
+  } = useResults(tournamentId, initialMatches);
   /**
    * By match id, because a match open in the schedule can move to the top of the page and must keep its numbers.
    * A match in the schedule has its form open when it has a draft.
@@ -52,68 +61,136 @@ export default function TournamentProgress({ tournamentId, participants, initial
     heading.current?.focus({ preventScroll: true });
   }
 
-  function openForm(matchId: string) {
+  const findInRow = (matchId: string, selector: string) =>
+    document.getElementById(`match-${matchId}`)?.querySelector<HTMLElement>(selector);
+
+  function openForm({ id, firstScore, secondScore }: Match) {
     if (isDoubleTap()) return;
+    const isPlayed = firstScore !== null && secondScore !== null;
     // Rendered at once, because phones open the keyboard only when focus moves during the tap itself.
     flushSync(() => {
-      setDraft(matchId, EMPTY_DRAFT);
+      setDraft(
+        id,
+        isPlayed
+          ? {
+              ...EMPTY_DRAFT,
+              first: String(firstScore),
+              second: String(secondScore),
+              expected: { firstScore, secondScore },
+            }
+          : EMPTY_DRAFT,
+      );
     });
+    if (isPlayed) markReplaced();
+    const field = findInRow(id, "input") as HTMLInputElement | null | undefined;
+    field?.focus();
+    // The first digit replaces the old number.
+    field?.select();
   }
 
   function closeForm(matchId: string) {
     flushSync(() => {
       updateDrafts({ ...latestDrafts.current, [matchId]: undefined });
     });
-    document.getElementById(`match-${matchId}`)?.querySelector("button")?.focus();
+    findInRow(matchId, "button")?.focus();
   }
 
-  function toNotice({ matchId, first, second, actual }: UnsavedResult): Notice[] {
-    const match = matches.find(({ id }) => id === matchId);
-    if (!match) return [];
-    // Hard spaces keep each result in one line.
-    const state = actual ? `ma już wynik ${actual.firstScore}\u00a0:\u00a0${actual.secondScore}` : "nie ma już wyniku";
-    const typed = `${first || "–"}\u00a0:\u00a0${second || "–"}`;
-    return [
-      {
-        matchId,
-        text: `Mecz ${nameMatch(match)} ${state}. Nie zapisano ${typed}.`,
-        atTop: matchId === nextMatch?.id,
-      },
-    ];
+  /** Shows the question before clearing, or the form again. */
+  function setClearing(matchId: string, clearing: boolean) {
+    const draft = latestDrafts.current[matchId];
+    if (!draft || isDoubleTap()) return;
+    flushSync(() => {
+      setDraft(matchId, { ...draft, error: null, invalid: false, clearing });
+    });
+    markReplaced();
+    // The question takes focus on its own. Back in the form a field would open the keyboard.
+    if (!clearing) findInRow(matchId, "button[name=clear]")?.focus();
   }
 
-  async function submit(match: Match, form: HTMLFormElement) {
+  /** Explains every change that was given up, because the match is no longer as the organizer saw it. */
+  function toNotices(before: typeof drafts, kept: typeof drafts, unsaved: UnsavedResult[], current: Match[]): Notice[] {
+    return current.flatMap((match) => {
+      const { id, firstScore, secondScore } = match;
+      const draft = before[id];
+      if (!draft || kept[id]) return [];
+      const isPlayed = firstScore !== null;
+      const typed = unsaved.find(({ matchId }) => matchId === id);
+      // Clearing a match that another device has already cleared is done, not refused.
+      if (draft.clearing ? !isPlayed : !typed) return [];
+      // Hard spaces keep each result in one line.
+      const state = isPlayed
+        ? `ma ${draft.expected ? "teraz" : "już"} wynik ${firstScore}\u00a0:\u00a0${secondScore}`
+        : "nie ma już wyniku";
+      const refusal = draft.clearing
+        ? "Nie wyczyszczono go."
+        : `Nie zapisano ${orDash(typed?.first)}\u00a0:\u00a0${orDash(typed?.second)}.`;
+      return [{ matchId: id, text: `Mecz ${nameMatch(match)} ${state}. ${refusal}`, atTop: id === nextMatch?.id }];
+    });
+  }
+
+  function submit(match: Match, form: HTMLFormElement) {
     if (savingId !== null || isDoubleTap()) return;
     const draft = latestDrafts.current[match.id] ?? EMPTY_DRAFT;
-    const first = parseScore(draft.first);
-    const second = parseScore(draft.second);
-    const ruleError = checkResult(first, second);
-    if (ruleError || first === null || second === null) {
+    const firstScore = parseScore(draft.first);
+    const secondScore = parseScore(draft.second);
+    const ruleError = checkResult(firstScore, secondScore);
+    if (ruleError || firstScore === null || secondScore === null) {
       const error = ruleError ?? "score-invalid";
       setDraft(match.id, { ...draft, error: RESULT_RULE_MESSAGES[error], invalid: true });
       // A number compared with itself is at worst a draw, so this says whether the first one is correct.
-      const isFirstCorrect = checkResult(first, first) !== "score-invalid";
+      const isFirstCorrect = checkResult(firstScore, firstScore) !== "score-invalid";
       form.querySelectorAll("input")[error === "score-invalid" && isFirstCorrect ? 1 : 0].focus();
       return;
     }
+    if (draft.expected?.firstScore === firstScore && draft.expected.secondScore === secondScore) {
+      closeForm(match.id);
+      return;
+    }
+    void send(match, draft, { firstScore, secondScore });
+  }
 
+  function clear(match: Match) {
+    const draft = latestDrafts.current[match.id];
+    if (!draft || savingId !== null || isDoubleTap()) return;
+    void send(match, draft, null);
+  }
+
+  async function send(match: Match, draft: ResultDraft, wanted: Score | null) {
     setDraft(match.id, { ...draft, error: null, invalid: false });
     setAnnouncement("");
-    const answer = await save(match.id, first, second);
+    const answer = await changeResult(match.id, draft.expected, wanted);
     if (!answer) return;
     if ("message" in answer) {
       setDraft(match.id, { ...draft, error: answer.message, invalid: false });
       return;
     }
 
-    const { kept, unsaved } = reconcileDrafts(latestDrafts.current, answer.matches);
+    const before = latestDrafts.current;
+    const { kept, unsaved } = reconcileDrafts(before, answer.matches);
+    // A saved change was not given up, even when another device has already replaced it.
+    const added = toNotices(before, kept, unsaved, answer.matches).filter(
+      ({ matchId }) => !answer.saved || matchId !== match.id,
+    );
     flushSync(() => {
-      setNotices((current) => [...current, ...unsaved.flatMap(toNotice)]);
+      setNotices((current) => [
+        ...current.filter(({ matchId }) => !added.some((notice) => notice.matchId === matchId)),
+        ...added,
+      ]);
       updateDrafts(kept);
-      if (answer.saved) setAnnouncement(`Zapisano wynik: ${nameMatch(match)} ${first} : ${second}.`);
+      if (answer.saved) setAnnouncement(describeChange(match, draft.expected, wanted));
     });
     // Focus was in a form that is gone. Someone already typing in another form keeps it.
-    if (document.activeElement === null || document.activeElement === document.body) focusHeading();
+    if (document.activeElement !== null && document.activeElement !== document.body) return;
+    const button = draft.expected && findInRow(match.id, "button");
+    // A cleared match can be the next one, which has no button in the schedule.
+    if (button) button.focus({ preventScroll: true });
+    else focusHeading();
+  }
+
+  function describeChange(match: Match, expected: Score | null, wanted: Score | null) {
+    if (!wanted) return `Wyczyszczono wynik: ${nameMatch(match)}.`;
+    const result = `${nameOf(match.firstId)} ${wanted.firstScore} : ${wanted.secondScore} ${nameOf(match.secondId)}`;
+    return `${expected ? "Poprawiono" : "Zapisano"} wynik: ${result}.`;
   }
 
   function change(matchId: string, typed: TypedResult) {
@@ -166,7 +243,9 @@ export default function TournamentProgress({ tournamentId, participants, initial
               onChange={(typed) => {
                 change(nextMatch.id, typed);
               }}
-              onSubmit={(form) => void submit(nextMatch, form)}
+              onSubmit={(form) => {
+                submit(nextMatch, form);
+              }}
             />
           )}
         </div>
@@ -187,7 +266,14 @@ export default function TournamentProgress({ tournamentId, participants, initial
         onOpenForm={openForm}
         onCloseForm={closeForm}
         onChange={change}
-        onSubmit={(match, form) => void submit(match, form)}
+        onSubmit={submit}
+        onAskToClear={(matchId) => {
+          setClearing(matchId, true);
+        }}
+        onCancelClearing={(matchId) => {
+          setClearing(matchId, false);
+        }}
+        onClear={clear}
         onCloseNotice={closeNotice}
       />
     </div>

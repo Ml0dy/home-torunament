@@ -150,7 +150,7 @@ const progressAfterFirstResult = {
   status: 200,
   body: () => {
     const { firstId, secondId } = firstMatch ?? {};
-    return `1 ${nameOf(firstId)} 1 1 1 0 11 : 7 +4 | ${nameOf(firstId)} 11 : 7 ${nameOf(secondId)} | 2`;
+    return `1 ${nameOf(firstId)} 1 1 1 0 11 : 7 +4 | ${nameOf(firstId)} 11 : 7 ${nameOf(secondId)} Popraw | 2`;
   },
 };
 
@@ -662,7 +662,7 @@ const steps = [
       status: 200,
       body: () => {
         const { firstId, secondId } = firstMatch ?? {};
-        return `1 ${nameOf(secondId)} 1 1 1 0 11 : 7 +4 | ${nameOf(firstId)} 7 : 11 ${nameOf(secondId)} | 2`;
+        return `1 ${nameOf(secondId)} 1 1 1 0 11 : 7 +4 | ${nameOf(firstId)} 7 : 11 ${nameOf(secondId)} Popraw | 2`;
       },
     },
   ]),
