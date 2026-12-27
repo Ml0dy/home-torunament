@@ -106,6 +106,11 @@ test("a correction that was saved and then changed by another device is not call
   assert.deepEqual(await correct(createClient([11, 7], changed)), { matches: matchesWith(3, 1) });
 });
 
+test("a refused change can be repeated when the expected result has just come back", async () => {
+  const restored = (rows) => rows.map((row) => ({ ...row, first_score: 11, second_score: 7 }));
+  assert.deepEqual(await correct(createClient([11, 9], restored)), { error: "save-failed" });
+});
+
 /** The organizer saw 11 : 7 and clears it. */
 const clear = (client) => clearResult(client, TOURNAMENT_ID, MATCH_ID, { expected: score(11, 7) });
 

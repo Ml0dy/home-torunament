@@ -570,7 +570,7 @@ const steps = [
     },
     { status: 200, includes: "11 : 7 +4" },
   ],
-  // Corrections and clearing. Every refusal is followed by a look at the result, which has to stay 11 : 7.
+  // Corrections and clearing. After all the refusals the result has to be still 11 : 7.
   ["second account cannot correct a result", () => correctResult(otherAccount, [11, 7], 7, 11), matchNotFound],
   ["second account cannot clear a result", () => clearResult(otherAccount, [11, 7]), matchNotFound],
   ["anonymous user cannot correct a result", () => correctResult(anonymous, [11, 7], 7, 11), { status: 401 }],
@@ -615,6 +615,11 @@ const steps = [
   [
     "clearing without the expected result is rejected",
     () => request(`/api${startedPath}/matches/${matchIds[0]}/result`, { method: "DELETE", json: {} }),
+    { status: 400, includes: "score-invalid" },
+  ],
+  [
+    "a correction with an impossible expected result is rejected",
+    () => correctResult(request, [9, 9], 7, 11),
     { status: 400, includes: "score-invalid" },
   ],
   [

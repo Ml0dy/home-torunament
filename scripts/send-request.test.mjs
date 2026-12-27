@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sendRequest } from "../src/lib/send-request.ts";
+import { reloadWhenConnected, sendRequest } from "../src/lib/send-request.ts";
 
 /** Like a stalled connection: no answer and no error until the request is aborted. */
 const stalledFetch = (_url, { signal }) =>
@@ -25,4 +25,30 @@ test("a stalled request ends with the connection message after the time limit", 
 test("an answer within the time limit is returned", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json({ matches: [] }));
   assert.deepEqual(await sendRequest("/api/test", "POST", {}, 1000), { ok: true, data: { matches: [] } });
+});
+
+/** Replaces the browser's page address; `reload` counts the calls. */
+function mockPage(t) {
+  const reload = t.mock.fn();
+  globalThis.window = { location: { href: "http://localhost/tournaments/1", reload } };
+  t.after(() => delete globalThis.window);
+  return reload;
+}
+
+test("without a connection the page stays, because reloading would lose it", async (t) => {
+  const reload = mockPage(t);
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new TypeError("Failed to fetch");
+  });
+  assert.equal(await reloadWhenConnected(), "Brak połączenia. Sprawdź internet i spróbuj ponownie.");
+  assert.equal(reload.mock.callCount(), 0);
+});
+
+test("with a connection the page is reloaded", async (t) => {
+  const reload = mockPage(t);
+  t.mock.method(globalThis, "fetch", async () => new Response());
+  // Never settles, because the browser leaves the page.
+  void reloadWhenConnected();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(reload.mock.callCount(), 1);
 });

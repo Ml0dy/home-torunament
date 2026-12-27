@@ -16,6 +16,7 @@ export const EMPTY_DRAFT: ResultDraft = {
   first: "",
   second: "",
   expected: null,
+  unconfirmed: false,
   error: null,
   invalid: false,
   clearing: false,

@@ -28,7 +28,7 @@ const ERRORS = {
   "not-found": { status: 404, message: "Nie znaleziono meczu." },
   "result-exists": { status: 409, message: "Ten mecz ma już inny wynik." },
   "result-changed": { status: 409, message: "Wynik tego meczu zmienił się w międzyczasie." },
-  "save-failed": { status: 500, message: "Nie udało się zapisać wyniku. Spróbuj ponownie." },
+  "save-failed": { status: 500, message: "Nie udało się zapisać zmiany. Spróbuj ponownie." },
 } as const;
 
 export type ResultError = keyof typeof ERRORS;
@@ -144,6 +144,11 @@ async function changeResult(
   if (!match) return { error: "not-found" };
   if (changed.length > 0) return { matches };
   if (match.firstScore === firstScore && match.secondScore === secondScore) return { matches };
+
+  // The expected result came back after the update had missed it, so repeating the change can succeed.
+  if (match.firstScore === expected.firstScore && match.secondScore === expected.secondScore) {
+    return { error: "save-failed" };
+  }
 
   const state =
     match.firstScore === null

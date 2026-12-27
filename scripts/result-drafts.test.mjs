@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reconcileDrafts } from "../src/lib/services/result-drafts.ts";
+import { hasNothingToSend, reconcileDrafts } from "../src/lib/services/result-drafts.ts";
 
 const score = (pair) => pair && { firstScore: pair[0], secondScore: pair[1] };
 const draft = (expected, [first, second]) => ({ first, second, expected: score(expected) });
@@ -23,6 +23,7 @@ for (const [name, expected, typed, actual, outcome] of [
   ["a half-typed correction of a changed result", [11, 7], ["", "11"], [11, 9], "unsaved"],
   ["an untouched correction of a changed result", [11, 7], ["11", "7"], [11, 9], "closed"],
   ["an empty form of a match played elsewhere", null, ["", " "], [3, 1], "closed"],
+  ["a correction with both numbers erased", [11, 7], ["", " "], [11, 9], "closed"],
 ]) {
   test(`${name}: ${outcome}`, () => {
     const drafts = { a: draft(expected, typed) };
@@ -43,6 +44,23 @@ test("every form is judged on its own, and other data of a kept one stays", () =
     unsaved: [{ matchId: "c", first: "2", second: "1", actual: score([0, 1]) }],
   });
   assert.deepEqual(drafts, before, "the given drafts stay unchanged");
+});
+
+// 11 : 7 was corrected to 7 : 11, the answer got lost and the organizer typed 11 : 7 again.
+const afterLostAnswer = { ...draft([11, 7], ["11", "7"]), unconfirmed: true };
+
+test("the same numbers are not sent, unless the previous answer was lost", () => {
+  assert.equal(hasNothingToSend(draft([11, 7], ["11", "07"])), true);
+  assert.equal(hasNothingToSend(draft([11, 7], ["11", "9"])), false);
+  assert.equal(hasNothingToSend(draft(null, ["11", "7"])), false);
+  assert.equal(hasNothingToSend(afterLostAnswer), false);
+});
+
+test("the old numbers typed after a lost answer count as unsaved when the lost change was saved", () => {
+  assert.deepEqual(reconcileDrafts({ a: afterLostAnswer }, [match("a", [7, 11])]), {
+    kept: {},
+    unsaved: [{ matchId: "a", first: "11", second: "7", actual: score([7, 11]) }],
+  });
 });
 
 test("a form of a match that is not in the answer is closed", () => {

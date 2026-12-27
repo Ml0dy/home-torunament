@@ -130,6 +130,7 @@ export default function Schedule({
     return (
       <div className="flex justify-center">
         <Button
+          name="open"
           variant="ghost"
           className="text-muted-foreground"
           aria-label={`${isPlayed ? "Popraw" : "Wpisz"} wynik: ${firstName} – ${secondName}`}

@@ -18,6 +18,8 @@ export interface Score {
 export interface Draft extends TypedResult {
   /** The result when the form was opened, null for an unplayed match. */
   expected: Score | null;
+  /** The last change got no clear answer, so the database may already hold it. */
+  unconfirmed?: boolean;
 }
 
 /** Numbers that were not saved, because another device changed the match. */
@@ -29,6 +31,11 @@ export interface UnsavedResult extends TypedResult {
 function isTyped({ first, second }: TypedResult, score: Score | null): boolean {
   if (!score) return !first.trim() && !second.trim();
   return parseScore(first) === score.firstScore && parseScore(second) === score.secondScore;
+}
+
+/** The numbers are the ones that the match is known to have. */
+export function hasNothingToSend(draft: Draft): boolean {
+  return !draft.unconfirmed && draft.expected !== null && isTyped(draft, draft.expected);
 }
 
 /**
@@ -47,7 +54,7 @@ export function reconcileDrafts<T extends Draft>(
     const actual = firstScore === null || secondScore === null ? null : { firstScore, secondScore };
     if (draft.expected?.firstScore === actual?.firstScore && draft.expected?.secondScore === actual?.secondScore) {
       kept[id] = draft;
-    } else if (!isTyped(draft, actual) && !isTyped(draft, draft.expected)) {
+    } else if (!isTyped(draft, null) && !isTyped(draft, actual) && !hasNothingToSend(draft)) {
       unsaved.push({ matchId: id, first: draft.first.trim(), second: draft.second.trim(), actual });
     }
   }

@@ -6,8 +6,15 @@ import ResultNotice, { type Notice } from "@/components/tournaments/ResultNotice
 import Schedule from "@/components/tournaments/Schedule";
 import Standings from "@/components/tournaments/Standings";
 import { cardClass } from "@/components/ui/card-class";
+import { reloadWhenConnected } from "@/lib/send-request";
 import { checkResult, parseScore, RESULT_RULE_MESSAGES } from "@/lib/result-rules";
-import { reconcileDrafts, type Score, type TypedResult, type UnsavedResult } from "@/lib/services/result-drafts";
+import {
+  hasNothingToSend,
+  reconcileDrafts,
+  type Score,
+  type TypedResult,
+  type UnsavedResult,
+} from "@/lib/services/result-drafts";
 import { findNextMatch } from "@/lib/services/standings";
 import { cn } from "@/lib/utils";
 import type { Match, Participant } from "@/types";
@@ -92,7 +99,22 @@ export default function TournamentProgress({ tournamentId, participants, initial
     flushSync(() => {
       updateDrafts({ ...latestDrafts.current, [matchId]: undefined });
     });
-    findInRow(matchId, "button")?.focus();
+    markReplaced();
+    findInRow(matchId, "button[name=open]")?.focus();
+  }
+
+  async function cancelForm(matchId: string) {
+    if (isDoubleTap()) return;
+    const findDraft = () => latestDrafts.current[matchId];
+    if (findDraft()?.unconfirmed) {
+      // The page may show a result that is no longer true, and only the server knows.
+      const error = await reloadWhenConnected();
+      // An answer for another match can close this form in the meantime.
+      const draft = findDraft();
+      if (draft) setDraft(matchId, { ...draft, error, invalid: false });
+      return;
+    }
+    closeForm(matchId);
   }
 
   /** Shows the question before clearing, or the form again. */
@@ -142,7 +164,7 @@ export default function TournamentProgress({ tournamentId, participants, initial
       form.querySelectorAll("input")[error === "score-invalid" && isFirstCorrect ? 1 : 0].focus();
       return;
     }
-    if (draft.expected?.firstScore === firstScore && draft.expected.secondScore === secondScore) {
+    if (hasNothingToSend(draft)) {
       closeForm(match.id);
       return;
     }
@@ -161,27 +183,24 @@ export default function TournamentProgress({ tournamentId, participants, initial
     const answer = await changeResult(match.id, draft.expected, wanted);
     if (!answer) return;
     if ("message" in answer) {
-      setDraft(match.id, { ...draft, error: answer.message, invalid: false });
+      setDraft(match.id, { ...draft, error: answer.message, invalid: false, unconfirmed: true });
       return;
     }
 
-    const before = latestDrafts.current;
+    // A saved change is done, even when another device has already replaced it.
+    const before = answer.saved ? { ...latestDrafts.current, [match.id]: undefined } : latestDrafts.current;
     const { kept, unsaved } = reconcileDrafts(before, answer.matches);
-    // A saved change was not given up, even when another device has already replaced it.
-    const added = toNotices(before, kept, unsaved, answer.matches).filter(
-      ({ matchId }) => !answer.saved || matchId !== match.id,
-    );
+    const added = toNotices(before, kept, unsaved, answer.matches);
+    const outdated = new Set(added.map(({ matchId }) => matchId));
+    if (answer.saved) outdated.add(match.id);
     flushSync(() => {
-      setNotices((current) => [
-        ...current.filter(({ matchId }) => !added.some((notice) => notice.matchId === matchId)),
-        ...added,
-      ]);
+      setNotices((current) => [...current.filter(({ matchId }) => !outdated.has(matchId)), ...added]);
       updateDrafts(kept);
       if (answer.saved) setAnnouncement(describeChange(match, draft.expected, wanted));
     });
     // Focus was in a form that is gone. Someone already typing in another form keeps it.
     if (document.activeElement !== null && document.activeElement !== document.body) return;
-    const button = draft.expected && findInRow(match.id, "button");
+    const button = draft.expected && findInRow(match.id, "button[name=open]");
     // A cleared match can be the next one, which has no button in the schedule.
     if (button) button.focus({ preventScroll: true });
     else focusHeading();
@@ -264,7 +283,7 @@ export default function TournamentProgress({ tournamentId, participants, initial
         savingId={savingId}
         notices={notices.filter(({ atTop }) => !atTop)}
         onOpenForm={openForm}
-        onCloseForm={closeForm}
+        onCloseForm={(matchId) => void cancelForm(matchId)}
         onChange={change}
         onSubmit={submit}
         onAskToClear={(matchId) => {
