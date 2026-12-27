@@ -2,20 +2,15 @@ import { useEffect, useId, useRef } from "react";
 import ErrorMessage from "@/components/tournaments/ErrorMessage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { Draft, TypedResult } from "@/lib/services/result-drafts";
 
-/** Texts exactly as typed. */
-export interface TypedResult {
-  first: string;
-  second: string;
-}
-
-export interface ResultDraft extends TypedResult {
+export interface ResultDraft extends Draft {
   error: string | null;
   /** The error is about the typed numbers, not about saving them. */
   invalid: boolean;
 }
 
-export const EMPTY_DRAFT: ResultDraft = { first: "", second: "", error: null, invalid: false };
+export const EMPTY_DRAFT: ResultDraft = { first: "", second: "", expected: null, error: null, invalid: false };
 
 interface Props {
   firstName: string;

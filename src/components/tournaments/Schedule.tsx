@@ -1,7 +1,8 @@
-import MatchResultForm, { type ResultDraft, type TypedResult } from "@/components/tournaments/MatchResultForm";
+import MatchResultForm, { type ResultDraft } from "@/components/tournaments/MatchResultForm";
 import ResultNotice, { type Notice } from "@/components/tournaments/ResultNotice";
 import { Button } from "@/components/ui/button";
 import { cardClass } from "@/components/ui/card-class";
+import type { TypedResult } from "@/lib/services/result-drafts";
 import { findPausing, type Pairing } from "@/lib/services/schedule";
 import { cn } from "@/lib/utils";
 import type { Match, Participant } from "@/types";

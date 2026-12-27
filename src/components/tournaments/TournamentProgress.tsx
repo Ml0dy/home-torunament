@@ -1,16 +1,13 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useResults } from "@/components/hooks/useResults";
-import MatchResultForm, {
-  EMPTY_DRAFT,
-  type ResultDraft,
-  type TypedResult,
-} from "@/components/tournaments/MatchResultForm";
+import MatchResultForm, { EMPTY_DRAFT, type ResultDraft } from "@/components/tournaments/MatchResultForm";
 import ResultNotice, { type Notice } from "@/components/tournaments/ResultNotice";
 import Schedule from "@/components/tournaments/Schedule";
 import Standings from "@/components/tournaments/Standings";
 import { cardClass } from "@/components/ui/card-class";
 import { checkResult, parseScore, RESULT_RULE_MESSAGES } from "@/lib/result-rules";
+import { reconcileDrafts, type TypedResult, type UnsavedResult } from "@/lib/services/result-drafts";
 import { findNextMatch } from "@/lib/services/standings";
 import { cn } from "@/lib/utils";
 import type { Match, Participant } from "@/types";
@@ -70,21 +67,19 @@ export default function TournamentProgress({ tournamentId, participants, initial
     document.getElementById(`match-${matchId}`)?.querySelector("button")?.focus();
   }
 
-  /** Typed numbers of a match that turned out to have another result. */
-  function findUnsaved(current: Match[]): Notice[] {
-    return current.flatMap((match) => {
-      const draft = latestDrafts.current[match.id];
-      if (!draft || match.firstScore === null) return [];
-      const first = draft.first.trim();
-      const second = draft.second.trim();
-      const isSaved = parseScore(first) === match.firstScore && parseScore(second) === match.secondScore;
-      if (isSaved || (!first && !second)) return [];
-      // Hard spaces keep each result in one line.
-      const actual = `${match.firstScore}\u00a0:\u00a0${match.secondScore}`;
-      const typed = `${first || "–"}\u00a0:\u00a0${second || "–"}`;
-      const text = `Mecz ${nameMatch(match)} ma już wynik ${actual}. Nie zapisano ${typed}.`;
-      return [{ matchId: match.id, text, atTop: match.id === nextMatch?.id }];
-    });
+  function toNotice({ matchId, first, second, actual }: UnsavedResult): Notice[] {
+    const match = matches.find(({ id }) => id === matchId);
+    if (!match) return [];
+    // Hard spaces keep each result in one line.
+    const state = actual ? `ma już wynik ${actual.firstScore}\u00a0:\u00a0${actual.secondScore}` : "nie ma już wyniku";
+    const typed = `${first || "–"}\u00a0:\u00a0${second || "–"}`;
+    return [
+      {
+        matchId,
+        text: `Mecz ${nameMatch(match)} ${state}. Nie zapisano ${typed}.`,
+        atTop: matchId === nextMatch?.id,
+      },
+    ];
   }
 
   async function submit(match: Match, form: HTMLFormElement) {
@@ -111,11 +106,10 @@ export default function TournamentProgress({ tournamentId, participants, initial
       return;
     }
 
-    const unsaved = findUnsaved(answer.matches);
-    const played = new Set(answer.matches.filter(({ firstScore }) => firstScore !== null).map(({ id }) => id));
+    const { kept, unsaved } = reconcileDrafts(latestDrafts.current, answer.matches);
     flushSync(() => {
-      setNotices((current) => [...current, ...unsaved]);
-      updateDrafts(Object.fromEntries(Object.entries(latestDrafts.current).filter(([id]) => !played.has(id))));
+      setNotices((current) => [...current, ...unsaved.flatMap(toNotice)]);
+      updateDrafts(kept);
       if (answer.saved) setAnnouncement(`Zapisano wynik: ${nameMatch(match)} ${first} : ${second}.`);
     });
     // Focus was in a form that is gone. Someone already typing in another form keeps it.
@@ -123,7 +117,7 @@ export default function TournamentProgress({ tournamentId, participants, initial
   }
 
   function change(matchId: string, typed: TypedResult) {
-    setDraft(matchId, { ...typed, error: null, invalid: false });
+    setDraft(matchId, { ...EMPTY_DRAFT, ...latestDrafts.current[matchId], ...typed, error: null, invalid: false });
   }
 
   function closeNotice(matchId: string) {

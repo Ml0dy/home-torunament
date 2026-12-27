@@ -292,19 +292,19 @@ Brak migracji. `POST` działa bez zmian, więc strony otwarte przed wdrożeniem 
 
 #### Automated
 
-- [x] 1.1 Testy serwisu przechodzą: `npm run test:unit`
-- [x] 1.2 Test bazy z nowymi przypadkami przechodzi: `npm run test:rls`
-- [x] 1.3 Test bazy wykrywa celowo osłabioną politykę i brak warunku na oczekiwany wynik, po czym reguły są przywrócone
-- [x] 1.4 Smoke test z nowymi krokami przechodzi na uruchomionej aplikacji: `npm run smoke`
-- [x] 1.5 Lint, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build`
+- [x] 1.1 Testy serwisu przechodzą: `npm run test:unit` — 25e0fbc
+- [x] 1.2 Test bazy z nowymi przypadkami przechodzi: `npm run test:rls` — 25e0fbc
+- [x] 1.3 Test bazy wykrywa celowo osłabioną politykę i brak warunku na oczekiwany wynik, po czym reguły są przywrócone — 25e0fbc
+- [x] 1.4 Smoke test z nowymi krokami przechodzi na uruchomionej aplikacji: `npm run smoke` — 25e0fbc
+- [x] 1.5 Lint, typy i build przechodzą: `npm run lint`, `npx astro check`, `npm run build` — 25e0fbc
 
 ### Phase 2: Logika otwartych formularzy
 
 #### Automated
 
-- [ ] 2.1 Testy uzgadniania wersji roboczych przechodzą: `npm run test:unit`
-- [ ] 2.2 Test wykrywa celowe zamykanie formularzy wszystkich rozegranych meczów i pominięcie porównania z oczekiwanym wynikiem, po czym kod jest przywrócony
-- [ ] 2.3 Lint, typy, build i smoke test przechodzą
+- [x] 2.1 Testy uzgadniania wersji roboczych przechodzą: `npm run test:unit`
+- [x] 2.2 Test wykrywa celowe zamykanie formularzy wszystkich rozegranych meczów i pominięcie porównania z oczekiwanym wynikiem, po czym kod jest przywrócony
+- [x] 2.3 Lint, typy, build i smoke test przechodzą
 
 ### Phase 3: Ekran
 
