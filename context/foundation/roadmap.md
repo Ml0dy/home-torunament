@@ -44,7 +44,7 @@ Organizacja małego turnieju wymaga dziś dwóch narzędzi: generatora terminarz
 | S-01 | own-tournaments             | utworzyć turniej i zobaczyć listę wyłącznie własnych turniejów | —             | FR-002, FR-003, FR-004                | done        |
 | S-02 | tournament-participants     | ułożyć skład turnieju przed startem                            | S-01          | US-01, FR-002, FR-007                 | done        |
 | S-03 | start-tournament-schedule   | rozpocząć turniej i przeglądać kompletny terminarz             | S-02          | US-01, FR-002, FR-008, FR-009         | done        |
-| S-04 | first-result-live-standings | zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę      | S-03          | US-01, FR-002, FR-010, FR-013, FR-014 | in-progress |
+| S-04 | first-result-live-standings | zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę      | S-03          | US-01, FR-002, FR-010, FR-013, FR-014 | done        |
 | S-05 | correct-and-clear-results   | poprawić lub wyczyścić wynik i nadal widzieć poprawną tabelę   | S-04          | US-01, FR-002, FR-011, FR-012, FR-013 | in-progress |
 | S-06 | delete-tournament           | usunąć własny turniej z potwierdzeniem zależnym od jego stanu  | S-03          | FR-002, FR-006                        | done        |
 | S-07 | instant-signup              | założyć konto i od razu pracować jako zalogowany               | —             | FR-001                                | done        |
@@ -125,7 +125,7 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Kolejność przy równej liczbie punktów (mini-tabela, potem bilanse) to najłatwiejsze miejsce na cichy błąd, dlatego pełne kryteria z PRD wchodzą razem z pierwszą tabelą i mają testy automatyczne.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-05: Korekta i czyszczenie wyniku
 
@@ -222,3 +222,4 @@ Brak otwartych pytań. Rozstrzygnięte przez użytkownika 2026-12-23:
 - **S-03: organizator może rozpocząć turniej z 3–16 uczestnikami i przeglądać wylosowany terminarz w kolejkach z informacją o pauzie; skład i terminarz są od tej chwili zablokowane.** — Archived 2026-12-26 → `context/archive/2026-12-24-start-tournament-schedule/`. Lesson: —.
 - **S-07: nowy organizator może założyć konto e-mailem i hasłem i od razu trafić do aplikacji jako zalogowany, bez komunikatu o potwierdzaniu e-maila; ekrany logowania i rejestracji są po polsku.** — Archived 2026-12-26 → `context/archive/2026-12-24-instant-signup/`. Lesson: —.
 - **S-06: organizator może usunąć własny turniej wraz ze składem, terminarzem i wynikami: przed startem po zwykłym potwierdzeniu, w trakcie po wpisaniu jego nazwy.** — Archived 2026-12-26 → `context/archive/2026-12-26-delete-tournament/`. Lesson: —.
+- **S-04: organizator może zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę oraz wyróżniony najbliższy nierozegrany mecz; wynik równy jest odrzucany z komunikatem.** — Archived 2026-12-27 → `context/archive/2026-12-26-first-result-live-standings/`. Lesson: —.

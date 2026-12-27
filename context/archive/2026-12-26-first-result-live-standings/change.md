@@ -1,10 +1,10 @@
 ---
 change_id: first-result-live-standings
 title: Pierwszy wynik meczu i tabela ligowa liczona na bieżąco (S-04)
-status: impl_reviewed
+status: archived
 created: 2026-12-26
-updated: 2026-12-26
-archived_at: null
+updated: 2026-12-27
+archived_at: 2026-12-27T12:34:32Z
 ---
 
 ## Notes
