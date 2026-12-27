@@ -10,7 +10,15 @@ import type { Match } from "@/types";
 const idSchema = z.guid();
 const bodySchema = z.object({ firstScore: z.number(), secondScore: z.number() });
 
+const expectedSchema = z.object({
+  // Only a result that can be in the database, so a wrong one is never reported as changed by another device.
+  expected: bodySchema.refine(({ firstScore, secondScore }) => checkResult(firstScore, secondScore) === null),
+});
+
 type Result = z.infer<typeof bodySchema>;
+
+/** `expected` is the result that the organizer saw when starting the change. */
+type Correction = Result & { expected: Result };
 
 // One error for missing, foreign and malformed ids, so the API never reveals that someone else's match exists.
 const ERRORS = {
@@ -19,12 +27,13 @@ const ERRORS = {
   unauthorized: { status: 401, message: "Sesja wygasła. Zaloguj się ponownie." },
   "not-found": { status: 404, message: "Nie znaleziono meczu." },
   "result-exists": { status: 409, message: "Ten mecz ma już inny wynik." },
-  "save-failed": { status: 500, message: "Nie udało się zapisać wyniku. Spróbuj ponownie." },
+  "result-changed": { status: 409, message: "Wynik tego meczu zmienił się w międzyczasie." },
+  "save-failed": { status: 500, message: "Nie udało się zapisać zmiany. Spróbuj ponownie." },
 } as const;
 
 export type ResultError = keyof typeof ERRORS;
 
-/** What the organizer needs to see when the match already has another result. */
+/** What the organizer needs to see when the match has another result than expected. */
 interface Conflict {
   message: string;
   matches: Match[];
@@ -50,6 +59,22 @@ export async function readResult(request: Request): Promise<Result | { error: Re
   return error ? { error } : parsed.data;
 }
 
+/** Reads the result that the organizer wants to clear. */
+export async function readExpected(request: Request): Promise<{ expected: Result } | { error: ResultError }> {
+  const body: unknown = await request.json().catch(() => null);
+  const parsed = expectedSchema.safeParse(body);
+  return parsed.success ? parsed.data : { error: "score-invalid" };
+}
+
+export async function readCorrection(request: Request): Promise<Correction | { error: ResultError }> {
+  const wanted = await readResult(request.clone());
+  if ("error" in wanted) return wanted;
+  const seen = await readExpected(request);
+  return "error" in seen ? seen : { ...wanted, ...seen };
+}
+
+export type Outcome = { matches: Match[] } | { error: ResultError; conflict?: Conflict };
+
 /**
  * Saves the first result of a match and returns all matches as they are in the database now. Another result is never
  * replaced. The same one counts as saved: the organizer repeats it when the previous answer was lost.
@@ -59,7 +84,7 @@ export async function saveResult(
   tournamentId: string | undefined,
   matchId: string | undefined,
   { firstScore, secondScore }: Result,
-): Promise<{ matches: Match[] } | { error: ResultError; conflict?: Conflict }> {
+): Promise<Outcome> {
   const ids = z.tuple([idSchema, idSchema]).safeParse([tournamentId, matchId]);
   if (!ids.success) return { error: "not-found" };
   const [parsedTournamentId, parsedMatchId] = ids.data;
@@ -80,6 +105,74 @@ export async function saveResult(
   if (!match) return { error: "not-found" };
   if (saved.length > 0) return { matches };
   if (match.firstScore === firstScore && match.secondScore === secondScore) return { matches };
+  // Another device cleared the result that was in the way, so repeating the save can succeed.
+  if (match.firstScore === null) return { error: "save-failed" };
   const message = `Ten mecz ma już wynik ${match.firstScore} : ${match.secondScore}. Nie zapisano ${firstScore} : ${secondScore}.`;
   return { error: "result-exists", conflict: { message, matches } };
+}
+
+/**
+ * Changes a match only while it has the result that the organizer saw. A match that is already as wanted counts as
+ * changed: the organizer repeats the change when the previous answer was lost.
+ */
+async function changeResult(
+  supabase: SupabaseClient,
+  tournamentId: string | undefined,
+  matchId: string | undefined,
+  expected: Result,
+  wanted: Result | null,
+): Promise<Outcome> {
+  const ids = z.tuple([idSchema, idSchema]).safeParse([tournamentId, matchId]);
+  if (!ids.success) return { error: "not-found" };
+  const [parsedTournamentId, parsedMatchId] = ids.data;
+  const firstScore = wanted?.firstScore ?? null;
+  const secondScore = wanted?.secondScore ?? null;
+
+  // The condition is a part of the update, so of two simultaneous changes only one can succeed.
+  const { data: changed, error } = await supabase
+    .from("matches")
+    .update({ first_score: firstScore, second_score: secondScore })
+    .eq("tournament_id", parsedTournamentId)
+    .eq("id", parsedMatchId)
+    .eq("first_score", expected.firstScore)
+    .eq("second_score", expected.secondScore)
+    .select("id");
+  if (error) fail("change", error);
+
+  const matches = await listMatches(supabase, parsedTournamentId);
+  const match = matches.find(({ id }) => id === parsedMatchId);
+  if (!match) return { error: "not-found" };
+  if (changed.length > 0) return { matches };
+  if (match.firstScore === firstScore && match.secondScore === secondScore) return { matches };
+
+  // The expected result came back after the update had missed it, so repeating the change can succeed.
+  if (match.firstScore === expected.firstScore && match.secondScore === expected.secondScore) {
+    return { error: "save-failed" };
+  }
+
+  const state =
+    match.firstScore === null
+      ? "Ten mecz nie ma już wyniku."
+      : `Ten mecz ma teraz wynik ${match.firstScore} : ${match.secondScore}.`;
+  const refusal = wanted ? `Nie zapisano ${firstScore} : ${secondScore}.` : "Nie wyczyszczono go.";
+  return { error: "result-changed", conflict: { message: `${state} ${refusal}`, matches } };
+}
+
+export function correctResult(
+  supabase: SupabaseClient,
+  tournamentId: string | undefined,
+  matchId: string | undefined,
+  { expected, ...wanted }: Correction,
+): Promise<Outcome> {
+  return changeResult(supabase, tournamentId, matchId, expected, wanted);
+}
+
+/** The match becomes unplayed again. */
+export function clearResult(
+  supabase: SupabaseClient,
+  tournamentId: string | undefined,
+  matchId: string | undefined,
+  { expected }: { expected: Result },
+): Promise<Outcome> {
+  return changeResult(supabase, tournamentId, matchId, expected, null);
 }

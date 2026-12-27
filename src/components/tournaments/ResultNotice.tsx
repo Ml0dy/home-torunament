@@ -1,7 +1,7 @@
 import ErrorMessage from "@/components/tournaments/ErrorMessage";
 import { Button } from "@/components/ui/button";
 
-/** Typed numbers that were not saved, because the match got another result on a different device. */
+/** A change that was not saved, because another device changed the result first. */
 export interface Notice {
   matchId: string;
   text: string;

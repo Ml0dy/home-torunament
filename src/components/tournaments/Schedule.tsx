@@ -1,7 +1,9 @@
-import MatchResultForm, { type ResultDraft, type TypedResult } from "@/components/tournaments/MatchResultForm";
+import ClearResultQuestion from "@/components/tournaments/ClearResultQuestion";
+import MatchResultForm, { type ResultDraft } from "@/components/tournaments/MatchResultForm";
 import ResultNotice, { type Notice } from "@/components/tournaments/ResultNotice";
 import { Button } from "@/components/ui/button";
 import { cardClass } from "@/components/ui/card-class";
+import type { TypedResult } from "@/lib/services/result-drafts";
 import { findPausing, type Pairing } from "@/lib/services/schedule";
 import { cn } from "@/lib/utils";
 import type { Match, Participant } from "@/types";
@@ -15,10 +17,13 @@ interface Props {
   drafts: Partial<Record<string, ResultDraft>>;
   savingId: string | null;
   notices: Notice[];
-  onOpenForm: (matchId: string) => void;
+  onOpenForm: (match: Match) => void;
   onCloseForm: (matchId: string) => void;
   onChange: (matchId: string, typed: TypedResult) => void;
   onSubmit: (match: Match, form: HTMLFormElement) => void;
+  onAskToClear: (matchId: string) => void;
+  onCancelClearing: (matchId: string) => void;
+  onClear: (match: Match) => void;
   onCloseNotice: (matchId: string) => void;
 }
 
@@ -53,6 +58,9 @@ export default function Schedule({
   onCloseForm,
   onChange,
   onSubmit,
+  onAskToClear,
+  onCancelClearing,
+  onClear,
   onCloseNotice,
 }: Props) {
   const names = new Map(participants.map(({ id, name }) => [id, name]));
@@ -68,7 +76,7 @@ export default function Schedule({
   });
 
   function renderEntry(match: Match) {
-    if (match.firstScore !== null) return null;
+    const isPlayed = match.firstScore !== null;
     // The next match has its form at the top of the page.
     if (match.id === nextMatchId) {
       return <p className="text-primary text-center text-sm font-medium">Najbliższy mecz</p>;
@@ -76,6 +84,22 @@ export default function Schedule({
     const firstName = names.get(match.firstId) ?? "";
     const secondName = names.get(match.secondId) ?? "";
     const draft = drafts[match.id];
+    if (draft?.clearing && draft.expected) {
+      return (
+        <ClearResultQuestion
+          result={draft.expected}
+          error={draft.error}
+          pending={savingId === match.id}
+          busy={savingId !== null}
+          onConfirm={() => {
+            onClear(match);
+          }}
+          onCancel={() => {
+            onCancelClearing(match.id);
+          }}
+        />
+      );
+    }
     if (draft) {
       return (
         <MatchResultForm
@@ -84,7 +108,6 @@ export default function Schedule({
           draft={draft}
           pending={savingId === match.id}
           busy={savingId !== null}
-          autoFocus
           onChange={(typed) => {
             onChange(match.id, typed);
           }}
@@ -94,20 +117,28 @@ export default function Schedule({
           onCancel={() => {
             onCloseForm(match.id);
           }}
+          onClear={
+            isPlayed
+              ? () => {
+                  onAskToClear(match.id);
+                }
+              : undefined
+          }
         />
       );
     }
     return (
       <div className="flex justify-center">
         <Button
+          name="open"
           variant="ghost"
           className="text-muted-foreground"
-          aria-label={`Wpisz wynik: ${firstName} – ${secondName}`}
+          aria-label={`${isPlayed ? "Popraw" : "Wpisz"} wynik: ${firstName} – ${secondName}`}
           onClick={() => {
-            onOpenForm(match.id);
+            onOpenForm(match);
           }}
         >
-          Wpisz wynik
+          {isPlayed ? "Popraw" : "Wpisz wynik"}
         </Button>
       </div>
     );

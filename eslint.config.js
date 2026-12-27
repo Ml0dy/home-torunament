@@ -113,6 +113,7 @@ const scriptsConfig = defineConfig({
       setTimeout: true,
       clearTimeout: true,
       Response: true,
+      structuredClone: true,
     },
   },
   rules: { "no-console": "off" },

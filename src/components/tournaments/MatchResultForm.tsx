@@ -2,20 +2,25 @@ import { useEffect, useId, useRef } from "react";
 import ErrorMessage from "@/components/tournaments/ErrorMessage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { Draft, TypedResult } from "@/lib/services/result-drafts";
 
-/** Texts exactly as typed. */
-export interface TypedResult {
-  first: string;
-  second: string;
-}
-
-export interface ResultDraft extends TypedResult {
+export interface ResultDraft extends Draft {
   error: string | null;
   /** The error is about the typed numbers, not about saving them. */
   invalid: boolean;
+  /** The question before clearing is shown instead of the form, which keeps its numbers. */
+  clearing: boolean;
 }
 
-export const EMPTY_DRAFT: ResultDraft = { first: "", second: "", error: null, invalid: false };
+export const EMPTY_DRAFT: ResultDraft = {
+  first: "",
+  second: "",
+  expected: null,
+  unconfirmed: false,
+  error: null,
+  invalid: false,
+  clearing: false,
+};
 
 interface Props {
   firstName: string;
@@ -25,11 +30,11 @@ interface Props {
   pending: boolean;
   /** Any result is being saved; only one can be at a time. */
   busy: boolean;
-  /** For a form opened with a tap, so the phone shows its keyboard. */
-  autoFocus?: boolean;
   onChange: (typed: TypedResult) => void;
   onSubmit: (form: HTMLFormElement) => void;
   onCancel?: () => void;
+  /** Only for a match that already has a result. */
+  onClear?: () => void;
 }
 
 export default function MatchResultForm({
@@ -38,10 +43,10 @@ export default function MatchResultForm({
   draft,
   pending,
   busy,
-  autoFocus,
   onChange,
   onSubmit,
   onCancel,
+  onClear,
 }: Props) {
   const id = useId();
   const errorId = `${id}-error`;
@@ -83,7 +88,6 @@ export default function MatchResultForm({
               type="text"
               inputMode="numeric"
               autoComplete="off"
-              autoFocus={autoFocus && side === "first"}
               className="font-heading text-center text-2xl font-semibold tabular-nums"
               value={draft[side]}
               // The numbers being sent must stay the ones on the screen.
@@ -109,6 +113,18 @@ export default function MatchResultForm({
           </Button>
         )}
       </div>
+      {onClear && (
+        <Button
+          type="button"
+          name="clear"
+          variant="outline"
+          className="text-destructive hover:text-destructive w-full"
+          disabled={pending}
+          onClick={onClear}
+        >
+          Wyczyść wynik
+        </Button>
+      )}
     </form>
   );
 }

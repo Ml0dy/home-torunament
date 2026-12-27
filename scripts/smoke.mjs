@@ -92,6 +92,21 @@ let matchIds = [];
 let missingMatchBody = "";
 const saveResult = (session, firstScore, secondScore, { tournament = startedPath, id = matchIds[0] } = {}) =>
   session(`/api${tournament}/matches/${id}/result`, { method: "POST", json: { firstScore, secondScore } });
+/** `expected` is the result that the organizer saw, e.g. [11, 7]. */
+const toExpected = ([firstScore, secondScore]) => ({ firstScore, secondScore });
+const correctResult = (
+  session,
+  expected,
+  firstScore,
+  secondScore,
+  { tournament = startedPath, id = matchIds[0] } = {},
+) =>
+  session(`/api${tournament}/matches/${id}/result`, {
+    method: "PUT",
+    json: { firstScore, secondScore, expected: toExpected(expected) },
+  });
+const clearResult = (session, expected, { tournament = startedPath, id = matchIds[0] } = {}) =>
+  session(`/api${tournament}/matches/${id}/result`, { method: "DELETE", json: { expected: toExpected(expected) } });
 const matchNotFound = { status: 404, body: () => missingMatchBody };
 /** The answer lists all matches; this shows only the results, in playing order, e.g. "11:7 - -". */
 const showResults = async (answer) => {
@@ -114,6 +129,14 @@ const toText = (html) =>
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+/** The whole standings as text, to compare them before and after a series of changes. */
+const showStandings = async (answer) => {
+  const { status, location, body } = await answer;
+  const standings = body.slice(body.indexOf("standings-heading"), body.indexOf("schedule-heading"));
+  return { status, location, body: toText(standings.slice(standings.indexOf("<tbody"))) };
+};
+let standingsWithoutResults = "";
+let standingsWithFirstResult = "";
 /** The first row of the standings, the first match and the place of the match marked as next. */
 const showProgress = async (answer) => {
   const { status, location, body } = await answer;
@@ -127,7 +150,7 @@ const progressAfterFirstResult = {
   status: 200,
   body: () => {
     const { firstId, secondId } = firstMatch ?? {};
-    return `1 ${nameOf(firstId)} 1 1 1 0 11 : 7 +4 | ${nameOf(firstId)} 11 : 7 ${nameOf(secondId)} | 2`;
+    return `1 ${nameOf(firstId)} 1 1 1 0 11 : 7 +4 | ${nameOf(firstId)} 11 : 7 ${nameOf(secondId)} Popraw | 2`;
   },
 };
 
@@ -458,6 +481,15 @@ const steps = [
     { status: 200, body: () => "10" },
   ],
   [
+    "standings list all players before the first result",
+    async () => {
+      const response = await showStandings(request(startedPath));
+      standingsWithoutResults = response.body;
+      return response;
+    },
+    { status: 200, includes: "1 Ala 0 0 0 0 0 : 0 0" },
+  ],
+  [
     "result of a missing match is refused",
     async () => {
       const response = await saveResult(request, 11, 7, { id: MISSING_ID });
@@ -529,6 +561,154 @@ const steps = [
     { status: 409, body: () => FIRST_RESULT },
   ],
   ["second account learns nothing about a played match", () => saveResult(otherAccount, 11, 7), matchNotFound],
+  [
+    "standings change with the first result",
+    async () => {
+      const response = await showStandings(request(startedPath));
+      standingsWithFirstResult = response.body;
+      return response;
+    },
+    { status: 200, includes: "11 : 7 +4" },
+  ],
+  // Corrections and clearing. After all the refusals the result has to be still 11 : 7.
+  ["second account cannot correct a result", () => correctResult(otherAccount, [11, 7], 7, 11), matchNotFound],
+  ["second account cannot clear a result", () => clearResult(otherAccount, [11, 7]), matchNotFound],
+  ["anonymous user cannot correct a result", () => correctResult(anonymous, [11, 7], 7, 11), { status: 401 }],
+  ["anonymous user cannot clear a result", () => clearResult(anonymous, [11, 7]), { status: 401 }],
+  ...[
+    ["a missing match", { id: MISSING_ID }],
+    ["a malformed match address", { id: "not-an-id" }],
+    ["a malformed tournament address", { tournament: "/tournaments/not-an-id" }],
+  ].flatMap(([label, target]) => [
+    [`correction at ${label} looks the same`, () => correctResult(request, [11, 7], 7, 11, target), matchNotFound],
+    [`clearing at ${label} looks the same`, () => clearResult(request, [11, 7], target), matchNotFound],
+  ]),
+  [
+    "result cannot be corrected through another tournament",
+    () => correctResult(request, [11, 7], 7, 11, { tournament: tournamentPath }),
+    matchNotFound,
+  ],
+  [
+    "result cannot be cleared through another tournament",
+    () => clearResult(request, [11, 7], { tournament: tournamentPath }),
+    matchNotFound,
+  ],
+  [
+    "a correction to a draw is rejected with a message",
+    () => correctResult(request, [11, 7], 9, 9),
+    { status: 400, includes: "Wynik nie może być równy" },
+  ],
+  [
+    "a correction to 1000 is rejected",
+    () => correctResult(request, [11, 7], 1000, 7),
+    { status: 400, includes: "score-invalid" },
+  ],
+  [
+    "a correction without the expected result is rejected",
+    () =>
+      request(`/api${startedPath}/matches/${matchIds[0]}/result`, {
+        method: "PUT",
+        json: { firstScore: 7, secondScore: 11 },
+      }),
+    { status: 400, includes: "score-invalid" },
+  ],
+  [
+    "clearing without the expected result is rejected",
+    () => request(`/api${startedPath}/matches/${matchIds[0]}/result`, { method: "DELETE", json: {} }),
+    { status: 400, includes: "score-invalid" },
+  ],
+  [
+    "a correction with an impossible expected result is rejected",
+    () => correctResult(request, [9, 9], 7, 11),
+    { status: 400, includes: "score-invalid" },
+  ],
+  [
+    "clearing without a JSON object is rejected",
+    () => request(`/api${startedPath}/matches/${matchIds[0]}/result`, { method: "DELETE" }),
+    { status: 400, includes: "score-invalid" },
+  ],
+  [
+    "a correction of an outdated result is refused and names the current one",
+    () => correctResult(otherDevice, [11, 9], 7, 11),
+    { status: 409, includes: "Ten mecz ma teraz wynik 11 : 7. Nie zapisano 7 : 11." },
+  ],
+  [
+    "clearing an outdated result is refused and names the current one",
+    () => clearResult(otherDevice, [11, 9]),
+    { status: 409, includes: "Ten mecz ma teraz wynik 11 : 7. Nie wyczyszczono go." },
+  ],
+  [
+    "the refused change comes with the current results",
+    () => showResults(clearResult(otherDevice, [11, 9])),
+    { status: 409, body: () => FIRST_RESULT },
+  ],
+  [
+    "refused changes leave the owner's page as it was",
+    () => showProgress(request(startedPath)),
+    progressAfterFirstResult,
+  ],
+  [
+    "owner corrects the result",
+    () => showResults(correctResult(request, [11, 7], 7, 11)),
+    { status: 200, body: () => `7:11${" -".repeat(9)}` },
+  ],
+  [
+    "the same correction again succeeds, e.g. after a lost answer",
+    () => showResults(correctResult(request, [11, 7], 7, 11)),
+    { status: 200, body: () => `7:11${" -".repeat(9)}` },
+  ],
+  ...[
+    ["owner's page", () => request],
+    ["another device", () => otherDevice],
+  ].map(([label, session]) => [
+    `after the correction ${label} shows the other player first`,
+    () => showProgress(session()(startedPath)),
+    {
+      status: 200,
+      body: () => {
+        const { firstId, secondId } = firstMatch ?? {};
+        return `1 ${nameOf(secondId)} 1 1 1 0 11 : 7 +4 | ${nameOf(firstId)} 7 : 11 ${nameOf(secondId)} Popraw | 2`;
+      },
+    },
+  ]),
+  [
+    "owner clears the result",
+    () => showResults(clearResult(request, [7, 11])),
+    { status: 200, body: () => `-${" -".repeat(9)}` },
+  ],
+  [
+    "clearing again succeeds, e.g. after a lost answer",
+    () => showResults(clearResult(request, [7, 11])),
+    { status: 200, body: () => `-${" -".repeat(9)}` },
+  ],
+  [
+    "a correction of a cleared result is refused",
+    () => correctResult(otherDevice, [7, 11], 11, 9),
+    { status: 409, includes: "Ten mecz nie ma już wyniku. Nie zapisano 11 : 9." },
+  ],
+  [
+    "after clearing the standings are exactly as before the first result",
+    () => showStandings(request(startedPath)),
+    { status: 200, body: () => standingsWithoutResults },
+  ],
+  [
+    "the cleared match is the next one again",
+    async () => {
+      const { status, location, body } = await showProgress(otherDevice(startedPath));
+      return { status, location, body: body.split(" | ").at(-1) };
+    },
+    { status: 200, body: () => "1" },
+  ],
+  [
+    "a cleared match takes a new first result",
+    () => showResults(saveResult(request, 11, 7)),
+    { status: 200, body: () => FIRST_RESULT },
+  ],
+  [
+    "after all changes the standings are exactly as after the first result alone",
+    () => showStandings(request(startedPath)),
+    { status: 200, body: () => standingsWithFirstResult },
+  ],
   [
     "matches can be played out of order",
     () => showResults(saveResult(request, 0, 1, { id: matchIds[9] })),

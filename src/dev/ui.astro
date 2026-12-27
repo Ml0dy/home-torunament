@@ -1,10 +1,12 @@
 ---
 import Banner from "@/components/Banner.astro";
 import AuthForm from "@/components/auth/AuthForm";
+import ClearResultQuestion from "@/components/tournaments/ClearResultQuestion";
 import CreateTournamentForm from "@/components/tournaments/CreateTournamentForm.astro";
 import DeleteTournament from "@/components/tournaments/DeleteTournament";
 import MatchResultForm, { EMPTY_DRAFT } from "@/components/tournaments/MatchResultForm";
 import ParticipantsEditor from "@/components/tournaments/ParticipantsEditor";
+import ResultNotice from "@/components/tournaments/ResultNotice";
 import TournamentList from "@/components/tournaments/TournamentList.astro";
 import TournamentProgress from "@/components/tournaments/TournamentProgress";
 import Card from "@/components/ui/Card.astro";
@@ -71,6 +73,18 @@ const formStates = [
   { name: "Błąd pola", draft: { ...typed, error: RESULT_RULE_MESSAGES["score-draw"], invalid: true }, pending: false },
   { name: "Trwa zapis", draft: { ...typed, second: "7" }, pending: true },
 ];
+const saved = { firstScore: 11, secondScore: 7 };
+const questionStates = [
+  { name: "Pytanie przed wyczyszczeniem", result: { firstScore: 999, secondScore: 998 }, error: null, pending: false },
+  { name: "Trwa czyszczenie", result: saved, error: null, pending: true },
+  {
+    name: "Błąd czyszczenia",
+    result: saved,
+    error: "Brak połączenia. Sprawdź internet i spróbuj ponownie.",
+    pending: false,
+  },
+];
+const longNames = [longRoster[0].name, longRoster[1].name] as const;
 const ignore = () => undefined;
 ---
 
@@ -213,6 +227,35 @@ const ignore = () => undefined;
           </Card>
         </>
       ))}
+      <h3 class="text-muted-foreground font-semibold">Poprawka, najdłuższe imiona</h3>
+      <Card class="p-4 sm:p-6">
+        <MatchResultForm
+          firstName={longNames[0]}
+          secondName={longNames[1]}
+          draft={{ ...typed, second: "7", expected: saved }}
+          pending={false}
+          busy={false}
+          onChange={ignore}
+          onSubmit={ignore}
+          onCancel={ignore}
+          onClear={ignore}
+        />
+      </Card>
+      {questionStates.map(({ name, ...state }) => (
+        <>
+          <h3 class="text-muted-foreground font-semibold">{name}</h3>
+          <Card class="p-4 sm:p-6">
+            <ClearResultQuestion {...state} busy={state.pending} onConfirm={ignore} onCancel={ignore} />
+          </Card>
+        </>
+      ))}
+      <h3 class="text-muted-foreground font-semibold">Zmiana odrzucona, najdłuższe imiona</h3>
+      <Card class="p-4 sm:p-6">
+        <ResultNotice
+          text={`Mecz ${longNames.join(" – ")} ma teraz wynik 11\u00a0:\u00a09. Nie wyczyszczono go.`}
+          onClose={ignore}
+        />
+      </Card>
     </section>
 
     <section class="space-y-3">

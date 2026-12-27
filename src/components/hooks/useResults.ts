@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { sendRequest } from "@/lib/send-request";
+import type { Score } from "@/lib/services/result-drafts";
 import type { Match } from "@/types";
 
-/** After a save the form of the next match appears under the finger, so the second tap of a double tap must not count. */
+/** Something else can appear right under the finger, so the second tap of a double tap must not count. */
 const DOUBLE_TAP_MS = 500;
 /** A stalled save blocks all others. Repeating it is safe, because the server accepts the same result again. */
 const SAVE_TIMEOUT_MS = 15_000;
@@ -14,25 +15,33 @@ export type ResultAnswer = { saved: boolean; matches: Match[] } | { message: str
 /** Keeps the matches shown on the page in step with what the server has confirmed. */
 export function useResults(tournamentId: string, initial: Match[]) {
   const [matches, setMatches] = useState(initial);
-  /** The match whose result is being saved. */
+  /** The match whose result is being saved or cleared. */
   const [savingId, setSavingId] = useState<string | null>(null);
   const isSaving = useRef(false);
   const replacedAt = useRef(-Infinity);
 
-  /** The tap was most likely meant for what the page showed before the last answer. */
+  /** Call it when other buttons appear in place of the pressed one. */
+  function markReplaced() {
+    replacedAt.current = performance.now();
+  }
+
+  /** The tap was most likely meant for what the page showed a moment ago. */
   function isDoubleTap() {
     return performance.now() - replacedAt.current < DOUBLE_TAP_MS;
   }
 
-  /** One at a time, so an older answer never replaces a newer one. Null when another save is still running. */
-  async function save(matchId: string, firstScore: number, secondScore: number): Promise<ResultAnswer | null> {
+  /**
+   * Saves the first result, corrects it, or clears it when `wanted` is null. `expected` is the result that the organizer
+   * saw. One at a time, so an older answer never replaces a newer one. Null when another change is still running.
+   */
+  async function change(matchId: string, expected: Score | null, wanted: Score | null): Promise<ResultAnswer | null> {
     if (isSaving.current) return null;
     isSaving.current = true;
     setSavingId(matchId);
     const answer = await sendRequest<{ matches?: Match[] } | null>(
       `/api/tournaments/${tournamentId}/matches/${matchId}/result`,
-      "POST",
-      { firstScore, secondScore },
+      expected ? (wanted ? "PUT" : "DELETE") : "POST",
+      expected ? { ...wanted, expected } : (wanted ?? {}),
       SAVE_TIMEOUT_MS,
     );
     isSaving.current = false;
@@ -47,11 +56,11 @@ export function useResults(tournamentId: string, initial: Match[]) {
       if (current) setMatches(current);
     });
     if (current) {
-      replacedAt.current = performance.now();
+      markReplaced();
       return { saved: answer.ok, matches: current };
     }
-    return { message: answer.ok ? "Nie udało się zapisać wyniku. Spróbuj ponownie." : answer.message };
+    return { message: answer.ok ? "Nie udało się zapisać zmiany. Spróbuj ponownie." : answer.message };
   }
 
-  return { matches, savingId, save, isDoubleTap };
+  return { matches, savingId, change, markReplaced, isDoubleTap };
 }

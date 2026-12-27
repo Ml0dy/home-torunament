@@ -18,6 +18,16 @@ export function reloadPage() {
   });
 }
 
+/** Reloads only when the server answers, because without a connection the browser would lose the page. */
+export async function reloadWhenConnected(timeoutMs = 15_000): Promise<string> {
+  try {
+    await fetch(window.location.href, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+  } catch {
+    return CONNECTION_ERROR;
+  }
+  return reloadPage();
+}
+
 /**
  * Calls the app's own API from the browser. After `timeoutMs` it gives up like without a connection, although the
  * server may have saved the change, so set it only when repeating the request is safe.
