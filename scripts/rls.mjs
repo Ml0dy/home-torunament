@@ -762,6 +762,67 @@ check(
   { status: "failed", data: scoreRaces.filter(({ ok }) => !ok).slice(0, 2) },
 );
 
+// Corrections and clearing use the same right as the first result.
+const changedMatch = (await readMatches(a.token, await prepareStarted(a.token, "Korekta"))).data[0];
+const changedPath = matchPath(changedMatch);
+await saveScore(a.token, changedPath, 11, 7);
+for (const [label, first, second] of [
+  ["correct", 7, 11],
+  ["clear", null, null],
+]) {
+  const refused = await saveScore(b.token, changedPath, first, second);
+  const missing = await saveScore(b.token, matchPath({ id: crypto.randomUUID() }), first, second);
+  check(
+    `B cannot ${label} a result of A and gets the same answer as for a missing match`,
+    sameAnswer(refused, missing),
+    refused,
+  );
+  const denied = await saveScore(undefined, changedPath, first, second);
+  check(`anonymous user cannot ${label} a result`, denied.data?.code === PERMISSION_DENIED, denied);
+}
+const halfCleared = await saveScore(a.token, changedPath, null, 7);
+check("database rejects clearing only one side", halfCleared.data?.code === CHECK_VIOLATION, halfCleared);
+const unchanged = await request(changedPath, { token: a.token });
+check("after refused changes A's result is unchanged", scoreOf(unchanged) === "11:7", unchanged);
+for (const [label, first, second] of [
+  ["corrects", 7, 11],
+  ["clears", null, null],
+]) {
+  await saveScore(a.token, changedPath, first, second);
+  const read = await request(changedPath, { token: a.token });
+  check(`A ${label} a result and reads exactly the same state`, scoreOf(read) === `${first}:${second}`, read);
+}
+
+// The app changes a result only while it is the one that the organizer saw.
+for (const [label, changes] of [
+  ["corrections", [1, 2, 3, 4, 5].map((first) => [first, 0])],
+  [
+    "a correction and a clearing",
+    [
+      [7, 11],
+      [null, null],
+    ],
+  ],
+]) {
+  const { id, roster: players } = await prepare(5);
+  await rpcStart(a.token, id, draw(players));
+  const races = await Promise.all(
+    (await readMatches(a.token, id)).data.map(async (row) => {
+      await saveScore(a.token, matchPath(row), 11, 7);
+      const path = `${matchPath(row)}&first_score=eq.11&second_score=eq.7`;
+      const results = await Promise.all(changes.map(([first, second]) => saveScore(a.token, path, first, second)));
+      const winners = results.filter(({ status, data }) => status === 200 && data.length === 1);
+      const final = scoreOf(await request(matchPath(row), { token: a.token }));
+      const ok = results.every(({ status }) => status === 200) && winners.length === 1 && scoreOf(winners[0]) === final;
+      return { ok, winners: winners.map(scoreOf), final };
+    }),
+  );
+  check(`of simultaneous ${label} exactly one succeeds and stays`, races.length === 10 && races.every(({ ok }) => ok), {
+    status: "failed",
+    data: races.filter(({ ok }) => !ok).slice(0, 2),
+  });
+}
+
 // A save locks only its match, and a deletion takes the matches last, so neither may wait for the other in a circle.
 const deletionRaces = await Promise.all(
   Array.from({ length: 6 }, async (_, i) => {
