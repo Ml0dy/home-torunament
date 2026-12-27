@@ -310,15 +310,15 @@ Brak migracji. `POST` działa bez zmian, więc strony otwarte przed wdrożeniem 
 
 #### Automated
 
-- [x] 3.1 `npm run lint`, `npx astro check`, `npm run test:unit` i `npm run build` przechodzą
-- [x] 3.2 `npm run test:rls` i `npm run smoke` przechodzą
+- [x] 3.1 `npm run lint`, `npx astro check`, `npm run test:unit` i `npm run build` przechodzą — 6976bed
+- [x] 3.2 `npm run test:rls` i `npm run smoke` przechodzą — 6976bed
 
 #### Manual
 
-- [x] 3.3 Na telefonie: poprawka i wyczyszczenie wyniku od razu zmieniają tabelę i najbliższy mecz
-- [x] 3.4 Przy szerokości 320 px formularz poprawki i pytanie nie przewijają strony w poziomie, także przy najdłuższych imionach
-- [x] 3.5 Podwójne stuknięcie „Wyczyść wynik” nie czyści wyniku, a „Anuluj” zachowuje wpisane liczby
-- [x] 3.6 Zapis jednego meczu nie zamyka otwartej poprawki innego
-- [x] 3.7 Dwa urządzenia: poprawka i czyszczenie ze starego ekranu są odrzucone z komunikatem, a ekran pokazuje wynik z bazy
-- [x] 3.8 Brak internetu zostawia wpisane liczby, a ponowienie zapisuje poprawkę
-- [x] 3.9 Po odświeżeniu i po „Wstecz” wynik, tabela i najbliższy mecz są aktualne
+- [x] 3.3 Na telefonie: poprawka i wyczyszczenie wyniku od razu zmieniają tabelę i najbliższy mecz — 6976bed
+- [x] 3.4 Przy szerokości 320 px formularz poprawki i pytanie nie przewijają strony w poziomie, także przy najdłuższych imionach — 6976bed
+- [x] 3.5 Podwójne stuknięcie „Wyczyść wynik” nie czyści wyniku, a „Anuluj” zachowuje wpisane liczby — 6976bed
+- [x] 3.6 Zapis jednego meczu nie zamyka otwartej poprawki innego — 6976bed
+- [x] 3.7 Dwa urządzenia: poprawka i czyszczenie ze starego ekranu są odrzucone z komunikatem, a ekran pokazuje wynik z bazy — 6976bed
+- [x] 3.8 Brak internetu zostawia wpisane liczby, a ponowienie zapisuje poprawkę — 6976bed
+- [x] 3.9 Po odświeżeniu i po „Wstecz” wynik, tabela i najbliższy mecz są aktualne — 6976bed
