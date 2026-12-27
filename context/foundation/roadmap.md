@@ -64,7 +64,7 @@ Pomoc nawigacyjna: grupuje elementy o wspólnym łańcuchu zależności. Kanonic
 ## Baseline
 
 Stan kodu na `2026-12-23` (zbadany automatycznie, potwierdzony przez użytkownika).
-Elementy oznaczone jako present nie są budowane ponownie.
+Elementy oznaczone jako present nie są budowane ponownie. To punkt wyjścia sprzed S-01; obecny stan opisuje akapit pod listą.
 
 - **Frontend:** present — strony i wyspy interaktywne ze startera (`src/pages/`, `src/components/`); teksty po angielsku, brak ekranów turnieju.
 - **Backend / API:** partial — tylko trasy logowania i rejestracji (`src/pages/api/auth/`), brak tras domenowych.
@@ -72,6 +72,8 @@ Elementy oznaczone jako present nie są budowane ponownie.
 - **Auth:** partial — logowanie, wylogowanie i ochrona panelu działają (`src/middleware.ts`); rejestracja kończy się stroną „sprawdź e-mail” (`src/pages/api/auth/signup.ts`).
 - **Deploy / infra:** present — wdrożenie produkcyjne, CI ze smoke testem i automatyczny deploy z `master` (`.github/workflows/ci.yml`); deploy nie nakłada migracji bazy.
 - **Observability:** partial — logi platformy włączone (`wrangler.jsonc`), brak śledzenia błędów.
+
+**Stan na `2026-12-27`:** wszystkie wycinki S-01–S-08 są na produkcji. Działają rejestracja z natychmiastowym logowaniem, turnieje, skład, terminarz, wyniki z korektą i czyszczeniem, tabela oraz usuwanie turnieju. Dane chroni RLS, a deploy nakłada migracje i porównuje schemat bazy. Nadal nie ma śledzenia błędów ani testów w przeglądarce (etap 2 w `context/foundation/test-plan.md`).
 
 ## Foundations
 
@@ -99,7 +101,7 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 - **Prerequisites:** S-01
 - **Parallel with:** S-07, S-08
 - **Blockers:** —
-- **Unknowns:** Ekran składu powstaje po merge S-08, na jego kolorach i komponentach; baza i API nie czekają.
+- **Unknowns:** —
 - **Risk:** Unikalność imion (bez względu na wielkość liter i spacje na brzegach) jest potrzebna przed terminarzem, bo późniejsza tabela rozstrzyga remisy punktowe także alfabetycznie.
 - **Status:** done
 
@@ -177,16 +179,18 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 
 ## Backlog Handoff
 
-| Roadmap ID | Change ID                   | Suggested issue title                        | Ready for `/10x-plan` | Notes                                       |
-| ---------- | --------------------------- | -------------------------------------------- | --------------------- | ------------------------------------------- |
-| S-01       | own-tournaments             | Tworzenie i lista własnych turniejów         | yes                   | Uruchom `/10x-plan own-tournaments`         |
-| S-02       | tournament-participants     | Skład turnieju przed startem                 | yes                   | Uruchom `/10x-plan tournament-participants` |
-| S-03       | start-tournament-schedule   | Start turnieju i terminarz każdy z każdym    | no                    | Czeka na S-02                               |
-| S-04       | first-result-live-standings | Zapis wyniku i tabela przeliczana na bieżąco | no                    | Czeka na S-03                               |
-| S-05       | correct-and-clear-results   | Korekta i czyszczenie wyniku                 | no                    | Czeka na S-04                               |
-| S-06       | delete-tournament           | Usuwanie turnieju z potwierdzeniem           | no                    | Czeka na S-03                               |
-| S-07       | instant-signup              | Rejestracja z natychmiastowym zalogowaniem   | yes                   | Uruchom `/10x-plan instant-signup`          |
-| S-08       | gray-green-theme            | Szaro-zielony wygląd i sportowa czcionka     | yes                   | Uruchom `/10x-ui dashboard`                 |
+Wszystkie wycinki są zrobione, więc żaden nie czeka na `/10x-plan`. Następne powstaną z sekcji „Parked” albo z nowego kamienia milowego.
+
+| Roadmap ID | Change ID                   | Issue title                                  | Issue | Status |
+| ---------- | --------------------------- | -------------------------------------------- | ----- | ------ |
+| S-01       | own-tournaments             | Tworzenie i lista własnych turniejów         | #5    | done   |
+| S-02       | tournament-participants     | Skład turnieju przed startem                 | #6    | done   |
+| S-03       | start-tournament-schedule   | Start turnieju i terminarz każdy z każdym    | #7    | done   |
+| S-04       | first-result-live-standings | Zapis wyniku i tabela przeliczana na bieżąco | #8    | done   |
+| S-05       | correct-and-clear-results   | Korekta i czyszczenie wyniku                 | #9    | done   |
+| S-06       | delete-tournament           | Usuwanie turnieju z potwierdzeniem           | #10   | done   |
+| S-07       | instant-signup              | Rejestracja z natychmiastowym zalogowaniem   | #11   | done   |
+| S-08       | gray-green-theme            | Szaro-zielony wygląd i sportowa czcionka     | —     | done   |
 
 Wymaganie wspólne dla każdego wycinka z ekranem (PRD, Non-Functional Requirements): obsługa na telefonie bez poziomego przewijania i trwałość potwierdzonego zapisu.
 
@@ -194,7 +198,7 @@ Wymaganie wspólne dla każdego wycinka z ekranem (PRD, Non-Functional Requireme
 
 Brak otwartych pytań. Rozstrzygnięte przez użytkownika 2026-12-23:
 
-- **Migracje produkcyjnej bazy idą przez CI/CD.** Po merge do `master` pipeline nakłada nowe migracje, a dopiero potem wdraża aplikację; nieudana migracja zatrzymuje wdrożenie. Dziś pipeline tego nie robi, więc krok dodaje S-01 (pierwszy wycinek z tabelami). Przed merge S-01 użytkownik dodaje w GitHubie sekrety dostępu do bazy. Zmiany powinny być addytywne (nowe tabele), bo cofnięcie wersji aplikacji nie cofa migracji.
+- **Migracje produkcyjnej bazy idą przez CI/CD.** Po merge do `master` pipeline nakłada nowe migracje, a dopiero potem wdraża aplikację; nieudana migracja zatrzymuje wdrożenie. Krok dodał S-01 (pierwszy wycinek z tabelami). Zmiany powinny być addytywne (nowe tabele), bo cofnięcie wersji aplikacji nie cofa migracji.
 - **Interfejs jest w całości po polsku.** S-01 zastępuje stronę główną startera polską i tłumaczy panel; S-07 tłumaczy ekrany logowania i rejestracji wraz z komunikatami. Nowe ekrany od razu powstają po polsku.
 - **Praca idzie dwoma torami (decyzja z 2026-12-24).** Tor A prowadzi S-02 i dalsze wycinki przebiegu turnieju, tor B zaczyna od S-08. S-08 trafia na `master` przed ekranem składu z S-02.
 
