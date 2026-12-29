@@ -29,3 +29,11 @@ pnpm-debug.log*
 
 # claude code (personal overrides)
 .claude/settings.local.json
+
+# Playwright
+playwright/.auth/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.playwright-cli/
