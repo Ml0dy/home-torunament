@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-home-tournament: a round-robin tournament web app for organizers. Astro 7 SSR on Cloudflare Workers, React 19 islands, Tailwind 4, shadcn/ui, Supabase auth and Postgres. Requirements: @context/foundation/prd.md (Polish, source of truth). Stack rationale: @context/foundation/tech-stack.md.
+home-tournament: a round-robin tournament web app for organizers. Astro 7 SSR on Cloudflare Workers, React 19 islands, Tailwind 4, shadcn/ui, Supabase auth and Postgres. Requirements: `context/foundation/prd.md` (Polish, source of truth); read it before planning or changing what the app does. Stack rationale: `context/foundation/tech-stack.md`.
 
 ## Hard rules
 
@@ -38,7 +38,7 @@ Agent hooks (`.claude/settings.json` → `.claude/hooks/check.mjs`) report probl
 
 ## Configuration
 
-- `SUPABASE_URL` and `SUPABASE_KEY` are optional server secrets (@astro.config.mjs). Without them the app runs with auth disabled and shows the "Supabase nie jest skonfigurowany" banner (`src/lib/config-status.ts`). Write them to both `.env` and `.dev.vars`, then restart the dev server.
+- `SUPABASE_URL` and `SUPABASE_KEY` are optional server secrets (`astro.config.mjs`). Without them the app runs with auth disabled and shows the "Supabase nie jest skonfigurowany" banner (`src/lib/config-status.ts`). Write them to both `.env` and `.dev.vars`, then restart the dev server.
 - Local Supabase: `npx supabase start` (Docker). `npx supabase status -o env` gives `API_URL` → `SUPABASE_URL` and `ANON_KEY` → `SUPABASE_KEY`.
 - `package.json` pins `allowScripts` to exact esbuild/workerd versions; after upgrading them, re-approve with `npm install-scripts approve <pkg>`. `overrides.cross-spawn` patches an eslint dependency.
 
@@ -50,15 +50,13 @@ Agent hooks (`.claude/settings.json` → `.claude/hooks/check.mjs`) report probl
 
 ## Code conventions
 
-Paths below that do not exist yet are target locations; create them on first use.
-
 - Astro components for static markup; React only for interactive islands, with hooks in `src/components/hooks/`.
 - Merge Tailwind classes with `cn()` from `@/lib/utils`.
 - Every new or changed view follows `context/foundation/design.md` (gray surfaces, green accent, Barlow fonts): colors only through the role tokens in `src/styles/global.css`, never palette classes or hex values.
 - ESLint rejects palette classes, hex values and sizes like `p-[13px]` in `src/**/*.{astro,tsx}`. It does not see `<style>` blocks, so do not put colors there. The rule (`designConfig` in `eslint.config.js`) has no exceptions; never add one.
 - Check `src/components/ui/` before creating a component; add a missing one with `npx shadcn add <name>`, then import `cn` from `@/lib/utils` and drop the `cn` package if the generator added it. In Astro files use `buttonVariants()` on a native `<button>` or `<a>` instead of `<Button>`, because Astro wraps children of React components in an extra element.
 - `/dev/ui` (dev server only, `src/dev/ui.astro`) shows the components in every state. Add new shared components and states there.
-- API routes: uppercase `GET`/`POST` exports, Zod input validation, `export const prerender = false`.
+- API routes: uppercase exports named after the HTTP method (`POST`, `PUT`, `PATCH`, `DELETE`), Zod input validation, `export const prerender = false`.
 - Shared entity and DTO types go in `src/types.ts`; migrations in `supabase/migrations/YYYYMMDDHHmmss_short_description.sql`.
 - Use absolute imports with `@` instead of `../../`
 
@@ -67,7 +65,7 @@ Paths below that do not exist yet are target locations; create them on first use
 - Two sessions work in parallel in separate worktrees. Before any branch, commit, sync, PR or merge follow `context/foundation/git-workflow.md`: stay in your own folder, branch and files, sync with `git merge origin/master` (never rebase or force-push), and merge only when the user explicitly says so.
 - Commit messages are in Polish: `<type>(<change-id>): <what changes>`.
 - Pre-commit hooks run `eslint --fix` and `prettier --write` on staged files.
-- CI (@.github/workflows/ci.yml, push/PR to `master`) runs sync, lint, `astro check`, the unit tests, build, the RLS test, the smoke test and the browser tests; run them locally before a PR. A push to `master` also applies new migrations to the production database before deploying, so keep migrations additive.
+- CI (`.github/workflows/ci.yml`, push/PR to `master`) runs sync, lint, `astro check`, the unit tests, build, the RLS test, the smoke test and the browser tests; run them locally before a PR. A push to `master` also applies new migrations to the production database before deploying, so keep migrations additive.
 
 <!-- BEGIN @przeprogramowani/10x-cli -->
 
