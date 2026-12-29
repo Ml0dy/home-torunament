@@ -1,47 +1,44 @@
-# 10x Astro Starter
+# Domowy Turniej
 
-![](./public/template.png)
+A web app for running a small round-robin tournament with friends, such as a table tennis evening. The organizer keeps the schedule, the results and the standings in one place, on a phone or a laptop, instead of a schedule generator and a spreadsheet. The interface is in Polish.
 
-A modern, opinionated starter template for building fast, accessible web applications.
+**Live app:** https://home-tournament.jakubwosiak99.workers.dev
+
+## What it does
+
+- **Accounts:** sign-up with an email and a password opens the app right away. Every organizer sees only their own tournaments.
+- **Roster:** 3 to 16 players with unique names, editable until the tournament starts.
+- **Schedule:** a random draw in which everyone plays everyone exactly once, split into rounds. With an odd number of players everyone pauses once.
+- **Results:** saving, correcting and clearing a result. A draw is rejected, and a change made from an outdated screen on another device is refused with an explanation.
+- **Standings:** recalculated after every change, with head-to-head rules for equal points. The next match is highlighted.
+- **Deleting:** a started tournament can be deleted only after typing its name.
+
+The full requirements are in [`context/foundation/prd.md`](context/foundation/prd.md) (Polish).
 
 ## Tech Stack
 
-- [Astro](https://astro.build/) v7 - Modern web framework with server-first rendering
-- [React](https://react.dev/) v19 - UI library for interactive components
-- [TypeScript](https://www.typescriptlang.org/) v6 - Type-safe JavaScript
-- [Tailwind CSS](https://tailwindcss.com/) v4 - Utility-first CSS framework
-- [Supabase](https://supabase.com/) - Authentication and backend-as-a-service
-- [Cloudflare Workers](https://workers.cloudflare.com/) - Edge deployment runtime
+- [Astro](https://astro.build/) v7 with server-side rendering, and [React](https://react.dev/) v19 for the interactive parts
+- [TypeScript](https://www.typescriptlang.org/) v6 and [Tailwind CSS](https://tailwindcss.com/) v4
+- [Supabase](https://supabase.com/) for authentication and Postgres; row level security isolates the accounts
+- [Cloudflare Workers](https://workers.cloudflare.com/) for hosting, deployed by GitHub Actions
 
-## Prerequisites
-
-- Node.js v26.13.0 (as specified in `.nvmrc`)
-- npm (comes with Node.js)
+The project started from the [10x Astro Starter](https://github.com/przeprogramowani/10x-astro-starter).
 
 ## Getting Started
 
-1. Clone the repository:
+You need Node.js v26.13.0 (see `.nvmrc`) and, for the local database, Docker.
+
+1. Clone the repository and install the dependencies:
 
 ```bash
-git clone https://github.com/przeprogramowani/10x-astro-starter.git
-cd 10x-astro-starter
-```
-
-2. Install dependencies:
-
-```bash
+git clone https://github.com/Ml0dy/home-torunament.git
+cd home-torunament
 npm install
 ```
 
-3. Set up Supabase and configure environment variables — see [Supabase Configuration](#supabase-configuration) below.
+2. Start the local Supabase and fill in `.env` and `.dev.vars`; see [Supabase Configuration](#supabase-configuration).
 
-4. Create a `.dev.vars` file for local Cloudflare dev secrets:
-
-```bash
-cp .env.example .dev.vars
-```
-
-5. Run the development server:
+3. Run the development server on http://localhost:4321:
 
 ```bash
 npm run dev
@@ -62,17 +59,20 @@ npm run dev
 
 ## Project Structure
 
-```md
-.
-├── src/
-│ ├── layouts/ # Astro layouts
-│ ├── pages/ # Astro pages
-│ │ └── api/ # API endpoints
-│ ├── components/ # UI components (Astro & React)
-│ └── assets/ # Static assets
-├── public/ # Public assets
-├── wrangler.jsonc # Cloudflare Workers config
+```text
+src/
+  pages/             pages, and API routes in pages/api/
+  components/        Astro and React components, hooks in components/hooks/
+  lib/services/      domain logic: schedule, standings, results, tournaments
+supabase/migrations/ tables, access rules and database functions
+scripts/             unit tests, database test, smoke test and CI checks
+tests/e2e/           browser tests
+context/             requirements, roadmap, test plan, plans of the changes
 ```
+
+## How it is built
+
+The app is developed with AI agents. `CLAUDE.md` (also available as `AGENTS.md`) holds the working rules. `context/foundation/` holds the lasting documents: the PRD, roadmap, stack, infrastructure and test plan. Plans and reviews of finished changes are in `context/archive/`.
 
 ## Supabase Configuration
 
@@ -88,26 +88,20 @@ Requires [Docker](https://www.docker.com/) and ~7 GB RAM.
 cp .env.example .env
 ```
 
-2. Initialize the local Supabase project (creates a `supabase/` config folder):
-
-```bash
-npx supabase init
-```
-
-3. Start the local stack (downloads Docker images on first run):
+2. Start the local stack (downloads Docker images on first run):
 
 ```bash
 npx supabase start
 ```
 
-4. Copy the credentials printed by the CLI into your `.env` and `.dev.vars`:
+3. Copy the credentials printed by the CLI into your `.env` and `.dev.vars`:
 
 ```
 SUPABASE_URL=http://127.0.0.1:54321
 SUPABASE_KEY=<anon key from CLI output>
 ```
 
-5. To stop the stack when done:
+4. To stop the stack when done:
 
 ```bash
 npx supabase stop
@@ -148,13 +142,9 @@ Use the publishable key, not the legacy `anon` key (deprecated in early 2027), a
 
 When you add tables: hosted Supabase does not expose new tables to the Data API automatically. Each migration needs explicit `GRANT`s as well as RLS policies; without them, queries fail with error `42501`.
 
-### Email confirmation in local development
+### Email confirmation
 
-By default Supabase requires email confirmation before a user can sign in. To skip this during local development:
-
-1. Open the Supabase dashboard for your project
-2. Go to **Authentication → Email → Confirm email**
-3. Toggle it **off**
+The local stack has email confirmation turned off (`supabase/config.toml`). A cloud project has it on by default; turn it off under **Authentication → Email → Confirm email**.
 
 Sign-up then opens the dashboard right away. With confirmation on, the account is created, but the user is sent to the sign-in page.
 
@@ -223,8 +213,6 @@ BASE_URL=https://home-tournament.jakubwosiak99.workers.dev SMOKE_EMAIL=smoke@hom
 ```
 
 Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smoke+smoke-<timestamp>-b@…`, and one tournament. Delete the accounts in Supabase under Authentication → Users; the tournament goes with its owner.
-
-> **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
 
 ## CI
 

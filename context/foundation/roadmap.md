@@ -3,7 +3,7 @@ project: "Domowy Turniej (Liga)"
 version: 1
 status: draft
 created: 2026-12-23
-updated: 2026-12-27
+updated: 2026-12-29
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -73,7 +73,7 @@ Elementy oznaczone jako present nie są budowane ponownie. To punkt wyjścia spr
 - **Deploy / infra:** present — wdrożenie produkcyjne, CI ze smoke testem i automatyczny deploy z `master` (`.github/workflows/ci.yml`); deploy nie nakłada migracji bazy.
 - **Observability:** partial — logi platformy włączone (`wrangler.jsonc`), brak śledzenia błędów.
 
-**Stan na `2026-12-27`:** wszystkie wycinki S-01–S-08 są na produkcji. Działają rejestracja z natychmiastowym logowaniem, turnieje, skład, terminarz, wyniki z korektą i czyszczeniem, tabela oraz usuwanie turnieju. Dane chroni RLS, a deploy nakłada migracje i porównuje schemat bazy. Nadal nie ma śledzenia błędów ani testów w przeglądarce (etap 2 w `context/foundation/test-plan.md`).
+**Stan na `2026-12-29`:** wszystkie wycinki S-01–S-08 są na produkcji. Działają rejestracja z natychmiastowym logowaniem, turnieje, skład, terminarz, wyniki z korektą i czyszczeniem, tabela oraz usuwanie turnieju. Dane chroni RLS, a deploy nakłada migracje i porównuje schemat bazy. Najważniejsze ścieżki sprawdzają testy w przeglądarce (`tests/e2e/`), a czerwony test zatrzymuje wdrożenie. Nadal nie ma śledzenia błędów.
 
 ## Foundations
 
