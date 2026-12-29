@@ -88,6 +88,7 @@ jobs:
           npm run preview -- --port 4321 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4321/ && break; sleep 1; done
           BASE_URL=http://localhost:4321 npm run smoke
+          npx astro preview stop # Astro allows one preview per project, and the browser tests start their own
       # The account exists only in the database of this job, so its password is not a secret.
       - name: Test key paths in a phone-sized browser
         run: |
