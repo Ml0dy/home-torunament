@@ -39,16 +39,16 @@ Organizacja małego turnieju wymaga dziś dwóch narzędzi: generatora terminarz
 
 ## At a glance
 
-| ID   | Change ID                   | Outcome (organizator może …)                                   | Prerequisites | PRD refs                              | Status      |
-| ---- | --------------------------- | -------------------------------------------------------------- | ------------- | ------------------------------------- | ----------- |
-| S-01 | own-tournaments             | utworzyć turniej i zobaczyć listę wyłącznie własnych turniejów | —             | FR-002, FR-003, FR-004                | done        |
-| S-02 | tournament-participants     | ułożyć skład turnieju przed startem                            | S-01          | US-01, FR-002, FR-007                 | done        |
-| S-03 | start-tournament-schedule   | rozpocząć turniej i przeglądać kompletny terminarz             | S-02          | US-01, FR-002, FR-008, FR-009         | done        |
-| S-04 | first-result-live-standings | zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę      | S-03          | US-01, FR-002, FR-010, FR-013, FR-014 | in-progress |
-| S-05 | correct-and-clear-results   | poprawić lub wyczyścić wynik i nadal widzieć poprawną tabelę   | S-04          | US-01, FR-002, FR-011, FR-012, FR-013 | in-progress |
-| S-06 | delete-tournament           | usunąć własny turniej z potwierdzeniem zależnym od jego stanu  | S-03          | FR-002, FR-006                        | done        |
-| S-07 | instant-signup              | założyć konto i od razu pracować jako zalogowany               | —             | FR-001                                | done        |
-| S-08 | gray-green-theme            | korzystać z panelu w szaro-zielonym, sportowym wyglądzie       | S-01          | — (decyzja użytkownika)               | done        |
+| ID   | Change ID                   | Outcome (organizator może …)                                   | Prerequisites | PRD refs                              | Status |
+| ---- | --------------------------- | -------------------------------------------------------------- | ------------- | ------------------------------------- | ------ |
+| S-01 | own-tournaments             | utworzyć turniej i zobaczyć listę wyłącznie własnych turniejów | —             | FR-002, FR-003, FR-004                | done   |
+| S-02 | tournament-participants     | ułożyć skład turnieju przed startem                            | S-01          | US-01, FR-002, FR-007                 | done   |
+| S-03 | start-tournament-schedule   | rozpocząć turniej i przeglądać kompletny terminarz             | S-02          | US-01, FR-002, FR-008, FR-009         | done   |
+| S-04 | first-result-live-standings | zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę      | S-03          | US-01, FR-002, FR-010, FR-013, FR-014 | done   |
+| S-05 | correct-and-clear-results   | poprawić lub wyczyścić wynik i nadal widzieć poprawną tabelę   | S-04          | US-01, FR-002, FR-011, FR-012, FR-013 | done   |
+| S-06 | delete-tournament           | usunąć własny turniej z potwierdzeniem zależnym od jego stanu  | S-03          | FR-002, FR-006                        | done   |
+| S-07 | instant-signup              | założyć konto i od razu pracować jako zalogowany               | —             | FR-001                                | done   |
+| S-08 | gray-green-theme            | korzystać z panelu w szaro-zielonym, sportowym wyglądzie       | S-01          | — (decyzja użytkownika)               | done   |
 
 ## Streams
 
@@ -64,7 +64,7 @@ Pomoc nawigacyjna: grupuje elementy o wspólnym łańcuchu zależności. Kanonic
 ## Baseline
 
 Stan kodu na `2026-12-23` (zbadany automatycznie, potwierdzony przez użytkownika).
-Elementy oznaczone jako present nie są budowane ponownie.
+Elementy oznaczone jako present nie są budowane ponownie. To punkt wyjścia sprzed S-01; obecny stan opisuje akapit pod listą.
 
 - **Frontend:** present — strony i wyspy interaktywne ze startera (`src/pages/`, `src/components/`); teksty po angielsku, brak ekranów turnieju.
 - **Backend / API:** partial — tylko trasy logowania i rejestracji (`src/pages/api/auth/`), brak tras domenowych.
@@ -72,6 +72,8 @@ Elementy oznaczone jako present nie są budowane ponownie.
 - **Auth:** partial — logowanie, wylogowanie i ochrona panelu działają (`src/middleware.ts`); rejestracja kończy się stroną „sprawdź e-mail” (`src/pages/api/auth/signup.ts`).
 - **Deploy / infra:** present — wdrożenie produkcyjne, CI ze smoke testem i automatyczny deploy z `master` (`.github/workflows/ci.yml`); deploy nie nakłada migracji bazy.
 - **Observability:** partial — logi platformy włączone (`wrangler.jsonc`), brak śledzenia błędów.
+
+**Stan na `2026-12-27`:** wszystkie wycinki S-01–S-08 są na produkcji. Działają rejestracja z natychmiastowym logowaniem, turnieje, skład, terminarz, wyniki z korektą i czyszczeniem, tabela oraz usuwanie turnieju. Dane chroni RLS, a deploy nakłada migracje i porównuje schemat bazy. Nadal nie ma śledzenia błędów ani testów w przeglądarce (etap 2 w `context/foundation/test-plan.md`).
 
 ## Foundations
 
@@ -99,7 +101,7 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 - **Prerequisites:** S-01
 - **Parallel with:** S-07, S-08
 - **Blockers:** —
-- **Unknowns:** Ekran składu powstaje po merge S-08, na jego kolorach i komponentach; baza i API nie czekają.
+- **Unknowns:** —
 - **Risk:** Unikalność imion (bez względu na wielkość liter i spacje na brzegach) jest potrzebna przed terminarzem, bo późniejsza tabela rozstrzyga remisy punktowe także alfabetycznie.
 - **Status:** done
 
@@ -125,7 +127,7 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Kolejność przy równej liczbie punktów (mini-tabela, potem bilanse) to najłatwiejsze miejsce na cichy błąd, dlatego pełne kryteria z PRD wchodzą razem z pierwszą tabelą i mają testy automatyczne.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-05: Korekta i czyszczenie wyniku
 
@@ -137,7 +139,7 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Tabela mogłaby zachować ślad starego wyniku; wycinek stoi tuż po S-04, bo bez bezpiecznych korekt organizator wróciłby do Excela.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-06: Usuwanie turnieju
 
@@ -177,16 +179,18 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 
 ## Backlog Handoff
 
-| Roadmap ID | Change ID                   | Suggested issue title                        | Ready for `/10x-plan` | Notes                                       |
-| ---------- | --------------------------- | -------------------------------------------- | --------------------- | ------------------------------------------- |
-| S-01       | own-tournaments             | Tworzenie i lista własnych turniejów         | yes                   | Uruchom `/10x-plan own-tournaments`         |
-| S-02       | tournament-participants     | Skład turnieju przed startem                 | yes                   | Uruchom `/10x-plan tournament-participants` |
-| S-03       | start-tournament-schedule   | Start turnieju i terminarz każdy z każdym    | no                    | Czeka na S-02                               |
-| S-04       | first-result-live-standings | Zapis wyniku i tabela przeliczana na bieżąco | no                    | Czeka na S-03                               |
-| S-05       | correct-and-clear-results   | Korekta i czyszczenie wyniku                 | no                    | Czeka na S-04                               |
-| S-06       | delete-tournament           | Usuwanie turnieju z potwierdzeniem           | no                    | Czeka na S-03                               |
-| S-07       | instant-signup              | Rejestracja z natychmiastowym zalogowaniem   | yes                   | Uruchom `/10x-plan instant-signup`          |
-| S-08       | gray-green-theme            | Szaro-zielony wygląd i sportowa czcionka     | yes                   | Uruchom `/10x-ui dashboard`                 |
+Wszystkie wycinki są zrobione, więc żaden nie czeka na `/10x-plan`. Następne powstaną z sekcji „Parked” albo z nowego kamienia milowego.
+
+| Roadmap ID | Change ID                   | Issue title                                  | Issue | Status |
+| ---------- | --------------------------- | -------------------------------------------- | ----- | ------ |
+| S-01       | own-tournaments             | Tworzenie i lista własnych turniejów         | #5    | done   |
+| S-02       | tournament-participants     | Skład turnieju przed startem                 | #6    | done   |
+| S-03       | start-tournament-schedule   | Start turnieju i terminarz każdy z każdym    | #7    | done   |
+| S-04       | first-result-live-standings | Zapis wyniku i tabela przeliczana na bieżąco | #8    | done   |
+| S-05       | correct-and-clear-results   | Korekta i czyszczenie wyniku                 | #9    | done   |
+| S-06       | delete-tournament           | Usuwanie turnieju z potwierdzeniem           | #10   | done   |
+| S-07       | instant-signup              | Rejestracja z natychmiastowym zalogowaniem   | #11   | done   |
+| S-08       | gray-green-theme            | Szaro-zielony wygląd i sportowa czcionka     | —     | done   |
 
 Wymaganie wspólne dla każdego wycinka z ekranem (PRD, Non-Functional Requirements): obsługa na telefonie bez poziomego przewijania i trwałość potwierdzonego zapisu.
 
@@ -194,7 +198,7 @@ Wymaganie wspólne dla każdego wycinka z ekranem (PRD, Non-Functional Requireme
 
 Brak otwartych pytań. Rozstrzygnięte przez użytkownika 2026-12-23:
 
-- **Migracje produkcyjnej bazy idą przez CI/CD.** Po merge do `master` pipeline nakłada nowe migracje, a dopiero potem wdraża aplikację; nieudana migracja zatrzymuje wdrożenie. Dziś pipeline tego nie robi, więc krok dodaje S-01 (pierwszy wycinek z tabelami). Przed merge S-01 użytkownik dodaje w GitHubie sekrety dostępu do bazy. Zmiany powinny być addytywne (nowe tabele), bo cofnięcie wersji aplikacji nie cofa migracji.
+- **Migracje produkcyjnej bazy idą przez CI/CD.** Po merge do `master` pipeline nakłada nowe migracje, a dopiero potem wdraża aplikację; nieudana migracja zatrzymuje wdrożenie. Krok dodał S-01 (pierwszy wycinek z tabelami). Zmiany powinny być addytywne (nowe tabele), bo cofnięcie wersji aplikacji nie cofa migracji.
 - **Interfejs jest w całości po polsku.** S-01 zastępuje stronę główną startera polską i tłumaczy panel; S-07 tłumaczy ekrany logowania i rejestracji wraz z komunikatami. Nowe ekrany od razu powstają po polsku.
 - **Praca idzie dwoma torami (decyzja z 2026-12-24).** Tor A prowadzi S-02 i dalsze wycinki przebiegu turnieju, tor B zaczyna od S-08. S-08 trafia na `master` przed ekranem składu z S-02.
 
@@ -222,3 +226,5 @@ Brak otwartych pytań. Rozstrzygnięte przez użytkownika 2026-12-23:
 - **S-03: organizator może rozpocząć turniej z 3–16 uczestnikami i przeglądać wylosowany terminarz w kolejkach z informacją o pauzie; skład i terminarz są od tej chwili zablokowane.** — Archived 2026-12-26 → `context/archive/2026-12-24-start-tournament-schedule/`. Lesson: —.
 - **S-07: nowy organizator może założyć konto e-mailem i hasłem i od razu trafić do aplikacji jako zalogowany, bez komunikatu o potwierdzaniu e-maila; ekrany logowania i rejestracji są po polsku.** — Archived 2026-12-26 → `context/archive/2026-12-24-instant-signup/`. Lesson: —.
 - **S-06: organizator może usunąć własny turniej wraz ze składem, terminarzem i wynikami: przed startem po zwykłym potwierdzeniu, w trakcie po wpisaniu jego nazwy.** — Archived 2026-12-26 → `context/archive/2026-12-26-delete-tournament/`. Lesson: —.
+- **S-04: organizator może zapisać wynik meczu i od razu zobaczyć przeliczoną tabelę oraz wyróżniony najbliższy nierozegrany mecz; wynik równy jest odrzucany z komunikatem.** — Archived 2026-12-27 → `context/archive/2026-12-26-first-result-live-standings/`. Lesson: —.
+- **S-05: organizator może poprawić zapisany wynik lub wyczyścić go po potwierdzeniu, a tabela i najbliższy mecz od razu odpowiadają nowemu stanowi.** — Archived 2026-12-27 → `context/archive/2026-12-27-correct-and-clear-results/`. Lesson: —.
