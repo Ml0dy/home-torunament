@@ -57,6 +57,7 @@ npm run dev
 - `npm run format` - Run Prettier
 - `npm run smoke` - Smoke test the auth and tournament flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
 - `npm run test:unit` - Run every `scripts/*.test.mjs`: the schedule rules for 3 to 16 players, the standings and their tie-breaks, the result rules, saving, correcting and clearing a result, the open result forms, the schema comparison and the agent hooks; needs no database or server
+- `npx playwright test` - Browser tests on a phone-sized screen against a local production build and the local Supabase (setup: `context/foundation/test-stack.md`)
 - `npm run test:rls` - Test account isolation directly in the local database (see [Database migrations](#database-migrations))
 
 ## Project Structure
@@ -230,7 +231,7 @@ Each production run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smok
 GitHub Actions runs `ci` and `smoke` on every push and PR to `master`, and `deploy` only on pushes to `master`:
 
 - **ci** — migration history check (pull requests only), lint, `astro check`, the unit tests and build. The build needs no Supabase secrets; it only warns that they are missing.
-- **smoke** — starts a local Supabase via the Supabase CLI, saves the schema built from the migrations as the `expected-schema` artifact, runs `npm run test:rls`, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
+- **smoke** — starts a local Supabase via the Supabase CLI, saves the schema built from the migrations as the `expected-schema` artifact, runs `npm run test:rls`, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it, then the browser tests from `tests/e2e/` with an account created in that database. No secrets required.
 - **deploy** — after both jobs pass, builds, applies database migrations, compares the production schema with the `expected-schema` artifact, runs `wrangler deploy` and checks that production responds. One deploy runs at a time.
 
 ## License

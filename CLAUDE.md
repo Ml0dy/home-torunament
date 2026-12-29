@@ -18,12 +18,13 @@ home-tournament: a round-robin tournament web app for organizers. Astro 7 SSR on
 - `npm run test:unit`: every `scripts/*.test.mjs` (`node --test`, no database or server): schedule rules for 3 to 16 players, the standings with the PRD tie-break order, the result rules, saving, correcting and clearing a result, the open result forms, the schema comparison and the agent hooks. A new file with that name is picked up by the hooks and CI on its own.
 - `npm run test:rls`: account isolation test, straight against the local database (needs `SUPABASE_URL`, `SUPABASE_KEY` and `SUPABASE_SERVICE_ROLE_KEY` of the local Supabase in the environment; see README). Extend it for every new table.
 - `npm run check:migrations -- origin/master`: checks that committed migrations from `master` are unchanged and new ones have later timestamps. Never edit, rename or delete a migration that is on `master`, also in a revert. Only a migration that failed in production and was never applied may be edited; see README, "Deployment".
+- `npx playwright test`: browser tests on a phone-sized screen (`tests/e2e/`), against a local production build and the local Supabase. Account and port come from the gitignored `playwright/.auth/e2e.env`; see `context/foundation/test-stack.md`.
 - `npm run smoke`: auth and tournament smoke test, including saving, correcting and clearing a result, against a running server (`BASE_URL`, default `http://localhost:4321`).
   - Never ask the user for a smoke-test email or use a personal one; the app sends no emails. Locally the script generates it. Against production, run `BASE_URL=https://home-tournament.jakubwosiak99.workers.dev SMOKE_EMAIL=smoke@home-tournament.jakubwosiak99.workers.dev npm run smoke` (hosted Supabase rejects `example.com`; the script adds a unique tag per run). Each run leaves two accounts, `smoke+smoke-<timestamp>@…` and `smoke+smoke-<timestamp>-b@…`, and one tournament in Supabase; tell the user so they can delete the accounts (the tournament goes with its owner).
 
 ## Testing
 
-The automated tests are `scripts/schedule.test.mjs`, `scripts/standings.test.mjs`, `scripts/result-rules.test.mjs` and `scripts/result-drafts.test.mjs` (pure logic), `scripts/results.test.mjs` (result service with an in-memory client), `scripts/rls.mjs` (database) and `scripts/smoke.mjs` (running app). Keep domain logic (schedule generation, standings with the PRD tie-break order) as pure functions in `src/lib/services/`, testable without Astro or Supabase, and test it with Node's built-in runner (`node --test`), which loads the TypeScript file directly. Such a file may import only types through `@/`.
+The automated tests are `scripts/schedule.test.mjs`, `scripts/standings.test.mjs`, `scripts/result-rules.test.mjs` and `scripts/result-drafts.test.mjs` (pure logic), `scripts/results.test.mjs` (result service with an in-memory client), `scripts/rls.mjs` (database), `scripts/smoke.mjs` (running app) and `tests/e2e/` (browser). Keep domain logic (schedule generation, standings with the PRD tie-break order) as pure functions in `src/lib/services/`, testable without Astro or Supabase, and test it with Node's built-in runner (`node --test`), which loads the TypeScript file directly. Such a file may import only types through `@/`.
 
 Technical functionality is built test-first (TDD). This overrides the course block below, which calls `/10x-tdd` optional.
 
@@ -33,7 +34,7 @@ Technical functionality is built test-first (TDD). This overrides the course blo
 - Not test-first: layout and styling, static markup, configuration, CI and documentation. If the code of a phase already exists, use `/10x-implement` and do not call it TDD.
 - What to test and at which layer: `context/foundation/test-plan.md`.
 
-Agent hooks (`.claude/settings.json` → `.claude/hooks/check.mjs`) report problems back to you: after each Write/Edit, lint of that file and the unit tests that import it; at the end of a turn, lint of all changed files, all unit tests and `astro check`. A red test in the RED step of TDD is expected, so say so instead of hurrying the code. The hooks do not cover the database, the running app or the browser: run `test:rls` and `smoke` yourself.
+Agent hooks (`.claude/settings.json` → `.claude/hooks/check.mjs`) report problems back to you: after each Write/Edit, lint of that file and the unit tests that import it; at the end of a turn, lint of all changed files, all unit tests and `astro check`. A red test in the RED step of TDD is expected, so say so instead of hurrying the code. The hooks do not cover the database, the running app or the browser: run `test:rls`, `smoke` and `npx playwright test` yourself.
 
 ## Configuration
 
@@ -66,7 +67,7 @@ Paths below that do not exist yet are target locations; create them on first use
 - Two sessions work in parallel in separate worktrees. Before any branch, commit, sync, PR or merge follow `context/foundation/git-workflow.md`: stay in your own folder, branch and files, sync with `git merge origin/master` (never rebase or force-push), and merge only when the user explicitly says so.
 - Commit messages are in Polish: `<type>(<change-id>): <what changes>`.
 - Pre-commit hooks run `eslint --fix` and `prettier --write` on staged files.
-- CI (@.github/workflows/ci.yml, push/PR to `master`) runs sync, lint, `astro check`, the unit tests, build, the RLS test and the smoke test; run them locally before a PR. A push to `master` also applies new migrations to the production database before deploying, so keep migrations additive.
+- CI (@.github/workflows/ci.yml, push/PR to `master`) runs sync, lint, `astro check`, the unit tests, build, the RLS test, the smoke test and the browser tests; run them locally before a PR. A push to `master` also applies new migrations to the production database before deploying, so keep migrations additive.
 
 <!-- BEGIN @przeprogramowani/10x-cli -->
 
