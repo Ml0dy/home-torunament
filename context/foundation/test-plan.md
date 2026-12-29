@@ -48,12 +48,12 @@ Zakres użyty do oceny częstości zmian: `src/`, `scripts/`, `supabase/migratio
 
 Etapy 1, 3 i 4 powstają w ramach wycinków roadmapy, w ich własnych folderach zmian. Osobną zmianą jest tylko etap 2.
 
-| #   | Phase name                        | Goal (one line)                                                                                     | Risks covered | Test types          | Status      | Change folder                        |
-| --- | --------------------------------- | --------------------------------------------------------------------------------------------------- | ------------- | ------------------- | ----------- | ------------------------------------ |
-| 1   | Poprawna tabela (z S-04)          | Udowodnić, że kolejność w tabeli wynika z zasad PRD, a obce konto nie widzi ani nie zmienia wyników | #1, #6        | unit + integration  | complete    | first-result-live-standings          |
-| 2   | Aplikacja w przeglądarce          | Udowodnić, że cały wieczór da się poprowadzić na ekranie telefonu, także przy wolnej sieci          | #3, #4        | e2e                 | not started | testing-browser-flows (do założenia) |
-| 3   | Korekty i dwa urządzenia (z S-05) | Udowodnić, że po dowolnych poprawkach tabela jest taka, jakby liczono ją od zera                    | #2, #4, #6    | unit + integration  | complete    | correct-and-clear-results            |
-| 4   | Baza i usuwanie (z S-06)          | Udowodnić, że baza pasuje do kodu, a usuwanie kasuje dokładnie to, co trzeba                        | #5, #6, #7    | integration + gates | complete    | delete-tournament                    |
+| #   | Phase name                        | Goal (one line)                                                                                     | Risks covered | Test types          | Status   | Change folder                        |
+| --- | --------------------------------- | --------------------------------------------------------------------------------------------------- | ------------- | ------------------- | -------- | ------------------------------------ |
+| 1   | Poprawna tabela (z S-04)          | Udowodnić, że kolejność w tabeli wynika z zasad PRD, a obce konto nie widzi ani nie zmienia wyników | #1, #6        | unit + integration  | complete | first-result-live-standings          |
+| 2   | Aplikacja w przeglądarce          | Udowodnić, że cały wieczór da się poprowadzić na ekranie telefonu, także przy wolnej sieci          | #3, #4        | e2e                 | complete | bez osobnego folderu, przez /10x-e2e |
+| 3   | Korekty i dwa urządzenia (z S-05) | Udowodnić, że po dowolnych poprawkach tabela jest taka, jakby liczono ją od zera                    | #2, #4, #6    | unit + integration  | complete | correct-and-clear-results            |
+| 4   | Baza i usuwanie (z S-06)          | Udowodnić, że baza pasuje do kodu, a usuwanie kasuje dokładnie to, co trzeba                        | #5, #6, #7    | integration + gates | complete | delete-tournament                    |
 
 Słownictwo statusów: `not started` → `change opened` → `researched` → `planned` → `implementing` → `complete`.
 
@@ -61,13 +61,13 @@ Słownictwo statusów: `not started` → `change opened` → `researched` → `p
 
 Stan obecny: mało testów, ale w ważnych miejscach (terminarz, izolacja kont, ścieżki HTTP). Wszystkie działają w CI.
 
-| Layer              | Tool                    | Version | Notes                                                                                                        |
-| ------------------ | ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
-| unit               | wbudowany `node --test` | Node 26 | Czysta logika z `src/lib/services/`; bez dodatkowych zależności                                              |
-| integration (baza) | `scripts/rls.mjs`       | —       | Izolacja kont i reguły wprost na lokalnej bazie; rozszerzany z każdą nową tabelą                             |
-| smoke (HTTP)       | `scripts/smoke.mjs`     | —       | Zbudowana aplikacja, dwa konta; także na produkcji po wdrożeniu                                              |
-| e2e                | none yet — see Phase 2  | —       | Kandydat: `@playwright/test` 1.66 (checked: 2026-12-26), wymaga Node ≥ 20; CI już uruchamia aplikację z bazą |
-| API mocking        | none                    | —       | Niepotrzebne: jedyną zewnętrzną usługą jest Supabase, a testy używają jej lokalnej wersji                    |
+| Layer              | Tool                    | Version | Notes                                                                                                    |
+| ------------------ | ----------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| unit               | wbudowany `node --test` | Node 26 | Czysta logika z `src/lib/services/`; bez dodatkowych zależności                                          |
+| integration (baza) | `scripts/rls.mjs`       | —       | Izolacja kont i reguły wprost na lokalnej bazie; rozszerzany z każdą nową tabelą                         |
+| smoke (HTTP)       | `scripts/smoke.mjs`     | —       | Zbudowana aplikacja, dwa konta; także na produkcji po wdrożeniu                                          |
+| e2e                | `@playwright/test`      | 1.66    | Zbudowana aplikacja na ekranie Pixela 7, lokalna baza; konfiguracja w `context/foundation/test-stack.md` |
+| API mocking        | none                    | —       | Niepotrzebne: jedyną zewnętrzną usługą jest Supabase, a testy używają jej lokalnej wersji                |
 
 **Stack grounding tools (current session):**
 
@@ -116,7 +116,13 @@ Stan obecny: mało testów, ale w ważnych miejscach (terminarz, izolacja kont, 
 
 ### 6.4 Test w przeglądarce
 
-- TBD — see §3 Phase 2 (wpisany tekst nie ginie przy wolnej sieci; cały przepływ na szerokości telefonu; dwa ekrany tego samego turnieju: poprawka i czyszczenie ze starego ekranu są odrzucone z komunikatem, a ekran pokazuje wynik z bazy).
+- **Location**: `tests/e2e/<temat>.spec.ts`; wspólne kroki w `fixtures.ts` i `results-screen.ts`.
+- **Run locally**: `npx playwright test`, jeden plik: `npx playwright test tests/e2e/<temat>.spec.ts`.
+- **Dane**: `organizer.createTournament()` zakłada turniej przez API i usuwa go po teście, także czerwonym. Turniej założony na ekranie zgłoś przez `organizer.track()`.
+- **Dwa urządzenia** (`two-devices.spec.ts`): dwie karty; żadna nie wie, co zrobiła druga.
+- **Słaba sieć** (`weak-connection.spec.ts`): `context.setOffline()`, wstrzymane żądanie (`stall`) albo odpowiedź, która nie dociera (`loseNextAnswer`). Bez stałych pauz.
+- **Podwójne stuknięcie** (`taps-and-typing.spec.ts`): `page.clock.install()` przed otwarciem strony, potem `freezeTime()` i stuknięcie wprost w przycisk potwierdzenia. `dblclick()` nie wystarcza: drugi klik trafia w puste miejsce i test jest zielony także bez ochrony.
+- **Sprawdzenie testu**: zepsuj na chwilę chronione zachowanie przy wolnym porcie z `E2E_PORT`, żeby aplikacja zbudowała się od nowa. Test ma być czerwony na właściwej asercji.
 
 ### 6.5 Test korekty i równoczesnego zapisu
 
@@ -129,6 +135,7 @@ Stan obecny: mało testów, ale w ważnych miejscach (terminarz, izolacja kont, 
 ### 6.6 Notatki z etapów
 
 - **Etap 1 (S-04):** tabela nie jest zapisywana w bazie, serwer i przeglądarka liczą ją tą samą funkcją z listy meczów. Dlatego kolejność sprawdza test logiki, a smoke tylko to, że strona pokazuje wynik i zwycięzcę na pierwszym miejscu.
+- **Etap 2:** test z dwiema kartami nie zastępuje testu równoczesnego zapisu, bo zapisy idą po kolei; równoczesność sprawdza `scripts/rls.mjs`. Rejestracji nowego konta przeglądarka nie sprawdza, bo aplikacja nie umie usunąć konta; robi to `scripts/smoke.mjs`.
 - **Etap 3 (S-05):** samo osłabienie polityki `UPDATE` w lokalnej bazie nie robi testów czerwonych, bo wiersze ukrywa jeszcze polityka `SELECT`. Czułość testów drugiego konta sprawdzaj, osłabiając obie naraz. Scenariusz z dwoma ekranami w przeglądarce przeszedł do etapu 2.
 - **Etap 4 (S-06):** samo prawo `DELETE` z kaskadą zakleszczało się z dodawaniem uczestnika, bo obie operacje brały te same blokady w odwrotnej kolejności. Dlatego usuwa tylko funkcja `delete_tournament`: najpierw wiersz turnieju, potem uczestnicy, potem blokada turnieju, jak w `start_tournament`. Nowa operacja, która zmienia kilka wierszy turnieju, musi zachować tę kolejność i mieć test równoczesnych operacji.
 - **Etap 4, zgodność bazy:** job `smoke` zapisuje schemat z migracji, a job `deploy` porównuje z nim produkcję (`scripts/check-schema.mjs`). Wyjątki dopisuj tylko razem z testem.
