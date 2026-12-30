@@ -1,4 +1,5 @@
 ---
+import Logo from "@/components/Logo.astro";
 import AuthForm from "@/components/auth/AuthForm";
 import Card from "@/components/ui/Card.astro";
 import Layout from "@/layouts/Layout.astro";
@@ -25,7 +26,8 @@ const texts = {
 
 <Layout title={texts.title}>
   <div class="bg-background flex min-h-screen flex-col items-center justify-center p-4">
-    <a href="/" class:list={[link, "font-heading mb-4 text-xl font-bold"]}>
+    <a href="/" class:list={[link, "font-heading mb-4 gap-2 text-xl font-bold"]}>
+      <Logo />
       Domowy Turniej
     </a>
     <main class="w-full max-w-sm">

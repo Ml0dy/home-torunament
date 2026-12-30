@@ -1,3 +1,5 @@
+<img src="public/favicon.svg" alt="" width="96" height="96" />
+
 # Domowy Turniej
 
 A web app for running a small round-robin tournament with friends, such as a table tennis evening. The organizer keeps the schedule, the results and the standings in one place, on a phone or a laptop, instead of a schedule generator and a spreadsheet. The interface is in Polish.

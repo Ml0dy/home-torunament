@@ -1,0 +1,46 @@
+{
+  "app": "Domowy Turniej",
+  "title": "Domowy Turniej: propozycje logo",
+  "summary": "Arkusz porównawczy pięciu propozycji logo aplikacji Domowy Turniej. Każdy znak jest pokazany w dużym formacie, na górnym pasku, w karcie przeglądarki i w rozmiarach od 64 do 16 px.",
+  "lead": "Pięć znaków w kolorach aplikacji. Każdy jest pokazany na górnym pasku, w karcie przeglądarki i w prawdziwych małych rozmiarach, bo tam ikonę widać najczęściej.",
+  "recommended": "puchar",
+  "items": [
+    {
+      "id": "puchar",
+      "name": "Puchar w domu",
+      "tile": "green",
+      "idea": "Sylwetka domu z wyciętym w środku pucharem.",
+      "strength": "Najbardziej dosłowne przełożenie nazwy, zrozumiałe bez tłumaczenia. Jeden prosty kształt, czytelny też w małym rozmiarze.",
+      "risk": "Dom i puchar to częste motywy, więc znak słabiej się wyróżnia."
+    },
+    {
+      "id": "podium",
+      "name": "Podium z dachem",
+      "idea": "Podium, na którym pierwsze miejsce ma dach domu i numer 1.",
+      "strength": "Mówi naraz „dom” i „rywalizacja”. Nie wiąże aplikacji z jedną grą.",
+      "risk": "Bez jedynki byłby to wykres słupkowy, a w 16 px jedynka jest już drobna."
+    },
+    {
+      "id": "rakietki",
+      "name": "Skrzyżowane rakietki",
+      "idea": "Dwie rakietki, zielona i jasna, skrzyżowane jak w herbie, a nad nimi piłeczka.",
+      "strength": "Najwięcej sportowej rywalizacji: dwie strony, jeden mecz.",
+      "risk": "Mówi tylko o ping-pongu, a aplikacja nadaje się też do innych gier. Nie ma w nim domu."
+    },
+    {
+      "id": "korona",
+      "name": "Korona z dachem",
+      "idea": "Korona dla zwycięzcy wieczoru. Środkowy ząb jest dachem domu, pod nim są drzwi.",
+      "strength": "Lekka i zabawna, pasuje do walki o tytuł wśród znajomych.",
+      "risk": "Korona kojarzy się też z grami mobilnymi i ofertami premium."
+    },
+    {
+      "id": "herb",
+      "name": "Herb DT",
+      "tile": "green",
+      "idea": "Klubowa tarcza ze skosami dachu u góry i literami DT.",
+      "strength": "Wygląda jak herb prawdziwej drużyny i nie zależy od gry.",
+      "risk": "Skrót DT nic nie mówi komuś, kto nie zna nazwy, a w 16 px litery się rozmywają. Dom jest ledwie zaznaczony."
+    }
+  ]
+}
