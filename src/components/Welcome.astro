@@ -1,5 +1,6 @@
 ---
 import { CalendarDays, Lock, Table2 } from "lucide-react";
+import Logo from "@/components/Logo.astro";
 import Topbar from "@/components/Topbar.astro";
 import { buttonVariants } from "@/components/ui/button";
 import Card from "@/components/ui/Card.astro";
@@ -34,6 +35,7 @@ const features = [
 
     <main>
       <div class="flex flex-col items-center py-16 text-center sm:py-24">
+        <Logo class="mb-6 size-24 sm:size-32" />
         <h1 class="mb-4 text-5xl font-bold sm:text-6xl lg:text-7xl">Domowy Turniej</h1>
         <p class="text-muted-foreground mb-8 max-w-2xl text-lg sm:text-xl">
           Poprowadź wieczorny turniej ze znajomymi w jednym miejscu, bez Excela i osobnego generatora terminarza.

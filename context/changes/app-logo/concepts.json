@@ -1,0 +1,41 @@
+{
+  "app": "Domowy Turniej",
+  "title": "Domowy Turniej: puchar w domu",
+  "summary": "Arkusz porównawczy wariantów logo Domowy Turniej: dom z pucharem oraz piłeczką lub tabelą ligową. Każdy znak jest pokazany w dużym formacie, na górnym pasku, w karcie przeglądarki i w rozmiarach od 64 do 16 px.",
+  "lead": "Druga runda: trzy warianty wybranego znaku z piłeczką lub tabelą ligową, a na końcu wersja wyjściowa do porównania.",
+  "recommended": "puchar-tabela",
+  "items": [
+    {
+      "id": "puchar-tabela",
+      "name": "Puchar na tabeli",
+      "tile": "green",
+      "idea": "Puchar stoi na dwóch wierszach tabeli ligowej, a zamiast numerów miejsc są piłeczki.",
+      "strength": "Ma i tabelę, i piłeczki, a przy tym pokazuje, co aplikacja robi: z wyników powstaje tabela.",
+      "risk": "Puchar jest mniejszy, a w 16 px piłeczki zlewają się z wierszami."
+    },
+    {
+      "id": "puchar-odbicie",
+      "name": "Piłeczka odbita od dachu",
+      "tile": "green",
+      "idea": "Piłeczka odbija się od dachu domu z pucharem.",
+      "strength": "Jest w nim ruch i zabawa. Na pasku piłeczka ma drugi, jasny kolor.",
+      "risk": "Dom i puchar są mniejsze, a znak nie jest symetryczny. Piłkę można wziąć za słońce."
+    },
+    {
+      "id": "puchar-emblemat",
+      "name": "Piłeczka na pucharze",
+      "tile": "green",
+      "idea": "Większy puchar z piłeczką na czaszy, jak grawer na trofeum.",
+      "strength": "Zwarty i symetryczny, najbliższy wersji, którą wybrałeś.",
+      "risk": "Nie pokazuje tabeli, a kółko nie musi kojarzyć się z piłką."
+    },
+    {
+      "id": "puchar",
+      "name": "Wersja z pierwszej rundy",
+      "tile": "green",
+      "idea": "Sylwetka domu z wyciętym w środku pucharem.",
+      "strength": "Punkt odniesienia: najprostszy kształt.",
+      "risk": "Brakuje drobnego dodatku związanego z grą."
+    }
+  ]
+}

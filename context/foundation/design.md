@@ -46,3 +46,11 @@ Jeden ciemny, grafitowy motyw, bez wersji jasnej. Obowiązują wartości z `src/
 - **Polskie znaki:** ładuj podzbiory `latin` i `latin-ext`; bez drugiego brakuje m.in. „ł” i „ż”.
 - **Wyniki i kolumny liczb:** klasa `tabular-nums`, żeby cyfry stały równo.
 - Pliki serwujemy z własnej domeny (pakiety `@fontsource/barlow` i `@fontsource/barlow-condensed`, licencja OFL), bez zapytań do Google Fonts.
+
+## Logo
+
+- **Znak:** dom z pucharem stojącym na tabeli. W widokach tylko komponent `src/components/Logo.astro`, bez kopiowania SVG.
+- **Tło:** tylko `bg-background`, bo wycięcia mają kolor tła strony.
+- **Rozmiar:** 32 px obok nazwy, większy na stronie głównej; w widokach nie mniejszy niż 32 px.
+- **Dostępność:** znak jest ozdobą obok nazwy „Domowy Turniej”, więc czytnik ekranu go pomija.
+- **Pliki ikon** w `public/` (`favicon.svg`, `favicon.png`, `apple-touch-icon.png`) generuje skill `/app-logo`; nie poprawiaj ich ręcznie.
