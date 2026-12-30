@@ -1,9 +1,10 @@
 ---
-import { CalendarDays, Lock, Table2 } from "lucide-react";
+import { CalendarDays, Lock, Network, ScrollText, Table2 } from "lucide-react";
 import Logo from "@/components/Logo.astro";
 import Topbar from "@/components/Topbar.astro";
 import { buttonVariants } from "@/components/ui/button";
 import Card from "@/components/ui/Card.astro";
+import { cn } from "@/lib/utils";
 
 const { user } = Astro.locals;
 
@@ -18,12 +19,27 @@ const features = [
     icon: CalendarDays,
     title: "Terminarz każdy z każdym",
     description: "Losowe rozstawienie i kolejki dla 3–16 graczy, z pauzą przy nieparzystej liczbie.",
-    soon: true,
+    soon: false,
   },
   {
     icon: Table2,
     title: "Wyniki i tabela",
     description: "Wpisujesz wynik, a tabela od razu się przelicza. Pomyłkę poprawisz w każdej chwili.",
+    soon: false,
+  },
+  {
+    icon: Network,
+    // Turned on its side, the tree reads as a bracket: two players on the left, the winner on the right.
+    iconClass: "rotate-90",
+    title: "Drabinka pucharowa",
+    description: "Przegrywasz i odpadasz, wygrywasz i grasz dalej. Od pierwszej pary aż po wielki finał wieczoru.",
+    soon: true,
+  },
+  {
+    icon: ScrollText,
+    title: "Własne zasady",
+    description:
+      "Ile punktów daje wygrana? Co decyduje przy remisie w tabeli: bezpośredni mecz czy bilans? Twój dom, Twoje zasady.",
     soon: true,
   },
 ];
@@ -58,12 +74,12 @@ const features = [
         </div>
       </div>
 
-      <ul class="grid gap-4 sm:grid-cols-3">
-        {features.map(({ icon: Icon, title, description, soon }) => (
-          <li>
+      <ul class="grid gap-4 sm:grid-cols-6">
+        {features.map(({ icon: Icon, iconClass, title, description, soon }) => (
+          <li class:list={soon ? "sm:col-span-3" : "sm:col-span-2"}>
             <Card class="h-full p-5">
               <div class="text-muted-foreground mb-3 flex items-center justify-between">
-                <Icon className="size-6" aria-hidden="true" />
+                <Icon className={cn("size-6", iconClass)} aria-hidden="true" />
                 {soon && <span class="border-border rounded-lg border px-2 py-0.5 text-xs">Wkrótce</span>}
               </div>
               <h2 class="mb-1 text-xl font-semibold">{title}</h2>
