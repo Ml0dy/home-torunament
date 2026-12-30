@@ -1,10 +1,10 @@
 ---
 change_id: app-logo
 title: Nowe logo i ikona aplikacji zamiast domyślnej z szablonu
-status: implemented
+status: archived
 created: 2026-12-30
 updated: 2026-12-30
-archived_at: null
+archived_at: 2026-12-30T14:31:53Z
 ---
 
 ## Notes
