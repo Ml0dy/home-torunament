@@ -111,6 +111,17 @@ npx supabase stop
 
 The local Studio UI is available at `http://localhost:54323`.
 
+### Data limits
+
+The database enforces these limits, and the app checks them too, to show a clear message. They are written by hand in both places, so change them together.
+
+| Value             | Limit                                     | In the app                        |
+| ----------------- | ----------------------------------------- | --------------------------------- |
+| Score of one side | 0–999, whole number, no draws             | `src/lib/result-rules.ts`         |
+| Participant name  | 1–30 characters, unique in the tournament | `src/lib/participant-rules.ts`    |
+| Tournament name   | 1–80 characters                           | `src/lib/services/tournaments.ts` |
+| Participants      | up to 16, at least 3 to start             | `src/lib/participant-rules.ts`    |
+
 ### Database migrations
 
 Tables and access rules live in `supabase/migrations/`. `npx supabase start` applies them to a new local database; after pulling or adding a migration, run:

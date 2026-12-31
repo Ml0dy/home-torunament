@@ -49,7 +49,7 @@ Przepływ MVP:
 ### Guardrails
 
 - Poprawność terminarza: dla każdej liczby graczy 3–16 każdy gra z każdym dokładnie raz (n(n−1)/2 meczów), nikt nie gra dwa razy w tej samej kolejce, przy nieparzystym n każdy pauzuje dokładnie raz.
-- Tabela zawsze zgodna z wynikami: po zapisaniu, korekcie lub wyczyszczeniu wyniku tabela nigdy nie pokazuje stanu nieaktualnego ani błędnie przeliczonego.
+- Tabela zawsze zgodna z wynikami: po zapisaniu, korekcie lub wyczyszczeniu wyniku tabela nigdy nie pokazuje stanu nieaktualnego ani błędnie przeliczonego. Dotyczy to ekranu, na którym zapisano zmianę; drugi otwarty ekran pokazuje ją dopiero po odświeżeniu strony lub przy własnym zapisie (decyzja użytkownika z 2026-12-31).
 
 ## User Stories
 
@@ -126,7 +126,7 @@ Dla listy 3–16 uczestników aplikacja losuje rozstawienie i generuje kompletny
 
 **Wynik i punktacja.** Wynik to para liczb całkowitych nieujemnych a : b, a ≠ b — remisów nie ma, wynik równy jest odrzucany z komunikatem. Zwycięzca dostaje 1 pkt, przegrany 0 pkt. Tabela pokazuje: punkty, rozegrane mecze, wygrane, porażki, małe punkty zdobyte / stracone i bilans (zdobyte − stracone). Uwzględniane są wyłącznie rozegrane mecze; wyczyszczony wynik nie liczy się w ogóle.
 
-**Kolejność przy równej liczbie punktów:** (1) punkty; (2) mini-tabela — punkty zdobyte wyłącznie w rozegranych meczach między graczami z równą liczbą punktów (przy dwóch graczach = bezpośredni mecz); (3) bilans małych punktów w mini-tabeli; (4) ogólny bilans małych punktów; (5) ogólna liczba zdobytych małych punktów; (6) alfabetycznie po imieniu. Jeśli żaden mecz w grupie nie był jeszcze rozegrany, kryteria (2)–(3) są pomijane. Rozszerzenie (nice-to-have, FR-015): po rozegraniu wszystkich meczów organizator może rozstrzygnąć grupę 3+ graczy dogrywką każdy-z-każdym; jej wyniki porządkują tylko tę grupę (przy cyklu decyduje bilans dogrywki, potem kryteria ogólne), a po jej starcie główny terminarz jest zablokowany do korekt.
+**Kolejność przy równej liczbie punktów:** (1) punkty; (2) mini-tabela — punkty zdobyte wyłącznie w rozegranych meczach między graczami z równą liczbą punktów (przy dwóch graczach = bezpośredni mecz); (3) bilans małych punktów w mini-tabeli, która jest liczona raz dla całej grupy, także gdy rozdzieli tylko część graczy; (4) ogólny bilans małych punktów; (5) ogólna liczba zdobytych małych punktów; (6) alfabetycznie po imieniu. Jeśli żaden mecz w grupie nie był jeszcze rozegrany, kryteria (2)–(3) są pomijane. Rozszerzenie (nice-to-have, FR-015): po rozegraniu wszystkich meczów organizator może rozstrzygnąć grupę 3+ graczy dogrywką każdy-z-każdym; jej wyniki porządkują tylko tę grupę (przy cyklu decyduje bilans dogrywki, potem kryteria ogólne), a po jej starcie główny terminarz jest zablokowany do korekt.
 
 ## Access Control
 
@@ -146,6 +146,8 @@ Dla listy 3–16 uczestników aplikacja losuje rozstawienie i generuje kompletny
 - **Natywna aplikacja mobilna** — tylko web, obsługiwalny na telefonie.
 - **Turnieje powyżej 16 graczy** — wymagałyby faz grupowych.
 - **Potwierdzanie e-maila i reset hasła** — poza MVP; rejestracja to krótki formularz z natychmiastowym zalogowaniem.
+- **Odświeżanie na żywo** — drugi otwarty ekran nie aktualizuje się sam; przydatne przy kilku meczach naraz, ale dopiero po MVP.
+- **Ogłoszenie końca turnieju** — zwycięzcę pokazuje tabela; nie ma osobnego stanu „zakończony”.
 
 ## Open Questions
 

@@ -3,7 +3,7 @@ project: "Domowy Turniej (Liga)"
 version: 1
 status: draft
 created: 2026-12-23
-updated: 2026-12-30
+updated: 2026-12-31
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -214,13 +214,13 @@ Rozstrzygnięte przez użytkownika 2026-12-23:
 
 Kandydaci na następny kamień milowy (decyzja użytkownika z 2026-12-30). Strona główna zapowiada oba jako „Wkrótce”:
 
-- **Drabinka pucharowa** (`knockout-bracket`) — organizator może poprowadzić turniej, w którym przegrany odpada, a zwycięzca gra dalej aż do finału. Why parked: PRD §Non-Goals wyłącza drabinkę z MVP, więc przed planowaniem trzeba uzupełnić PRD.
+- **Drabinka pucharowa** (`knockout-bracket`) — organizator może poprowadzić turniej, w którym przegrany odpada, a zwycięzca gra dalej aż do finału. Why parked: PRD §Non-Goals wyłącza drabinkę z MVP, więc przed planowaniem trzeba uzupełnić PRD. Przed wdrożeniem: ochrona zapisanego wyniku trafia do bazy (`context/domain/02-invariant-aggregate-refactor.md`).
 - **Własne zasady** (`custom-rules`) — organizator może ustalić punktację i to, co decyduje o miejscu w tabeli przy równej liczbie punktów. Why parked: PRD opisuje jedną stałą punktację i kolejność kryteriów (§Business Logic), więc przed planowaniem trzeba je uzupełnić.
 
 Pozostałe:
 
 - **Edycja nazwy turnieju (FR-005)** — Why parked: nice-to-have w PRD; przy celu `speed` ustępuje wymaganiom koniecznym.
-- **Dogrywka dla grupy 3+ graczy (FR-015)** — Why parked: nice-to-have w PRD; kolejność rozstrzygają kryteria ogólne.
+- **Dogrywka dla grupy 3+ graczy (FR-015)** — Why parked: nice-to-have w PRD; kolejność rozstrzygają kryteria ogólne. Przed wdrożeniem: ochrona zapisanego wyniku trafia do bazy (`context/domain/02-invariant-aggregate-refactor.md`).
 - **Inne formaty i dyscypliny (poza drabinką powyżej)** — Why parked: PRD §Non-Goals; faza grupowa, tryb mieszany, zasady setowe i pole „dyscyplina”.
 - **Konta uczestników i publiczny podgląd (link, kod QR)** — Why parked: PRD §Non-Goals; po MVP.
 - **Historia zmian wyników, rankingi i statystyki** — Why parked: PRD §Non-Goals; korekta nadpisuje wynik.
@@ -228,6 +228,9 @@ Pozostałe:
 - **Natywna aplikacja mobilna** — Why parked: PRD §Non-Goals; tylko web działający na telefonie.
 - **Turnieje powyżej 16 graczy** — Why parked: PRD §Non-Goals; wymagałyby faz grupowych.
 - **Potwierdzanie e-maila i reset hasła** — Why parked: PRD §Non-Goals; rejestracja od razu loguje.
+- **Podgląd na żywo na drugim ekranie** — Why parked: PRD §Non-Goals; przydatny przy kilku meczach naraz, poza MVP.
+- **Ogłoszenie końca turnieju i zwycięzcy** — Why parked: PRD §Non-Goals; na domowy wieczór wystarcza tabela.
+- **Login zamiast adresu e-mail** — Why parked: pomysł bez decyzji; PRD zakłada e-mail i hasło, a Supabase nie obsługuje logowania samą nazwą.
 
 ## Milestone History
 
