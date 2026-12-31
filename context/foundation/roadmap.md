@@ -3,7 +3,7 @@ project: "Domowy Turniej (Liga)"
 version: 1
 status: draft
 created: 2026-12-23
-updated: 2026-12-29
+updated: 2026-12-30
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -179,7 +179,7 @@ Brak. Każdą lukę z Baseline domyka pierwszy wycinek, który jej potrzebuje: d
 
 ## Backlog Handoff
 
-Wszystkie wycinki są zrobione, więc żaden nie czeka na `/10x-plan`. Następne powstaną z sekcji „Parked” albo z nowego kamienia milowego.
+Wszystkie wycinki są zrobione, więc żaden nie czeka na `/10x-plan`. Następne powstaną z nowego kamienia milowego. Kandydaci to drabinka pucharowa i własne zasady: opis w sekcji „Parked”, pytania do rozstrzygnięcia w „Open Roadmap Questions”.
 
 | Roadmap ID | Change ID                   | Issue title                                  | Issue | Status |
 | ---------- | --------------------------- | -------------------------------------------- | ----- | ------ |
@@ -196,7 +196,15 @@ Wymaganie wspólne dla każdego wycinka z ekranem (PRD, Non-Functional Requireme
 
 ## Open Roadmap Questions
 
-Brak otwartych pytań. Rozstrzygnięte przez użytkownika 2026-12-23:
+Do rozstrzygnięcia przed planowaniem kandydatów na następny kamień milowy:
+
+1. **Drabinka: co przy liczbie graczy innej niż 4, 8 lub 16?** Np. wolny los w pierwszej rundzie i kto go dostaje. — Owner: użytkownik. Block: drabinka pucharowa.
+2. **Drabinka: osobny rodzaj turnieju czy faza finałowa po lidze? Czy jest mecz o 3. miejsce?** — Owner: użytkownik. Block: drabinka pucharowa.
+3. **Drabinka: co z dalszymi meczami, gdy organizator poprawi lub wyczyści wynik wcześniejszej rundy?** — Owner: użytkownik. Block: drabinka pucharowa.
+4. **Własne zasady: co dokładnie można ustawić?** Kandydaci: punkty za wygraną i porażkę oraz kolejność kryteriów przy równej liczbie punktów. Czy remis w meczu ma być dozwolony? PRD dziś go odrzuca. — Owner: użytkownik. Block: własne zasady.
+5. **Własne zasady: czy można je zmienić po starcie turnieju?** — Owner: użytkownik. Block: własne zasady.
+
+Rozstrzygnięte przez użytkownika 2026-12-23:
 
 - **Migracje produkcyjnej bazy idą przez CI/CD.** Po merge do `master` pipeline nakłada nowe migracje, a dopiero potem wdraża aplikację; nieudana migracja zatrzymuje wdrożenie. Krok dodał S-01 (pierwszy wycinek z tabelami). Zmiany powinny być addytywne (nowe tabele), bo cofnięcie wersji aplikacji nie cofa migracji.
 - **Interfejs jest w całości po polsku.** S-01 zastępuje stronę główną startera polską i tłumaczy panel; S-07 tłumaczy ekrany logowania i rejestracji wraz z komunikatami. Nowe ekrany od razu powstają po polsku.
@@ -204,9 +212,16 @@ Brak otwartych pytań. Rozstrzygnięte przez użytkownika 2026-12-23:
 
 ## Parked
 
+Kandydaci na następny kamień milowy (decyzja użytkownika z 2026-12-30). Strona główna zapowiada oba jako „Wkrótce”:
+
+- **Drabinka pucharowa** (`knockout-bracket`) — organizator może poprowadzić turniej, w którym przegrany odpada, a zwycięzca gra dalej aż do finału. Why parked: PRD §Non-Goals wyłącza drabinkę z MVP, więc przed planowaniem trzeba uzupełnić PRD.
+- **Własne zasady** (`custom-rules`) — organizator może ustalić punktację i to, co decyduje o miejscu w tabeli przy równej liczbie punktów. Why parked: PRD opisuje jedną stałą punktację i kolejność kryteriów (§Business Logic), więc przed planowaniem trzeba je uzupełnić.
+
+Pozostałe:
+
 - **Edycja nazwy turnieju (FR-005)** — Why parked: nice-to-have w PRD; przy celu `speed` ustępuje wymaganiom koniecznym.
 - **Dogrywka dla grupy 3+ graczy (FR-015)** — Why parked: nice-to-have w PRD; kolejność rozstrzygają kryteria ogólne.
-- **Inne formaty i dyscypliny** — Why parked: PRD §Non-Goals; tylko liga każdy z każdym z wynikiem a : b.
+- **Inne formaty i dyscypliny (poza drabinką powyżej)** — Why parked: PRD §Non-Goals; faza grupowa, tryb mieszany, zasady setowe i pole „dyscyplina”.
 - **Konta uczestników i publiczny podgląd (link, kod QR)** — Why parked: PRD §Non-Goals; po MVP.
 - **Historia zmian wyników, rankingi i statystyki** — Why parked: PRD §Non-Goals; korekta nadpisuje wynik.
 - **Funkcje AI w produkcie** — Why parked: PRD §Non-Goals; wartością jest niezawodność terminarza i tabeli.
