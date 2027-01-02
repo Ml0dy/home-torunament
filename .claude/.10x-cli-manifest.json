@@ -2,8 +2,8 @@
   "package": "@przeprogramowani/10x-cli",
   "version": "1.35.1",
   "manifestVersion": 3,
-  "lastApplied": "2026-12-29T11:29:55.150Z",
-  "lessonId": "m3l4",
+  "lastApplied": "2027-01-02T10:46:07.424Z",
+  "lessonId": "m5l1",
   "course": "10xdevs4",
   "tool": "claude-code",
   "files": {
@@ -320,6 +320,18 @@
           "references/e2e-quality-rules.md": "443c864e6844729666e179e26f6cfcbc872898442f7f2c1d8d153be7bd08bef6",
           "references/mocking-external-apis.md": "9556f4e8dca141bf43eed56a3a86d813785043f383e94377396c227ac894b2cb",
           "references/seed-test-pattern.md": "775ef3244f7694739b6cbacd84ee79e6060f42af9abe61b8c59e8f94893a272c"
+        }
+      },
+      "10x-opportunity-map": {
+        "files": ["SKILL.md"],
+        "contentHashes": {
+          "SKILL.md": "b46c602c3d7dea83ef9eee79d21a300901c3c3c64d2af0799cccb0ac5ed56f51"
+        }
+      },
+      "10x-mom-test": {
+        "files": ["SKILL.md"],
+        "contentHashes": {
+          "SKILL.md": "dcd30143311c7bd1f53e56fa07c2e62073c1efa5b17e4f7c266a583a695f47a0"
         }
       }
     },
@@ -1783,6 +1795,19 @@
       },
       "installedReleaseId": "r-75b2f5248dc4fb09c82cf0d917b335627abacf5796ae27cc42667af18fe5b346",
       "installedManifestHash": "e3a109d71a1e07423e6285992a83f4555bcbaab925ad85ea3e3b759132f19afb"
+    },
+    "m5l1": {
+      "appliedAt": "2027-01-02T10:46:07.424Z",
+      "skills": {
+        "10x-opportunity-map": {
+          "files": ["SKILL.md"]
+        },
+        "10x-mom-test": {
+          "files": ["SKILL.md"]
+        }
+      },
+      "prompts": [],
+      "configs": []
     }
   },
   "managedRules": {
